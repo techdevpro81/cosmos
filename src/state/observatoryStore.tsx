@@ -56,6 +56,19 @@ export function saveCompletedMission(
   return next;
 }
 
+export function clearCompletedMissions(
+  storage?: Pick<Storage, 'removeItem'>,
+): string[] {
+  try {
+    const target =
+      storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
+    target?.removeItem(STORAGE_KEY);
+  } catch {
+    // Graceful in-memory fallback when localStorage is blocked
+  }
+  return [];
+}
+
 export interface LiveClockSnapshot {
   simDays: number;
   constellationYears: number;
@@ -127,6 +140,8 @@ export interface ObservatoryContextValue {
 
   cameraResetToken: number;
   requestCameraReset: () => void;
+  followSelectedBody: boolean;
+  setFollowSelectedBody: (follow: boolean) => void;
   inspectorOpen: boolean;
   setInspectorOpen: (open: boolean) => void;
   fieldTripsOpen: boolean;
@@ -135,6 +150,7 @@ export interface ObservatoryContextValue {
   setSoundEnabled: (enabled: boolean) => void;
   completedMissions: string[];
   completeMission: (missionId: string) => void;
+  resetCompletedMissions: () => void;
 }
 
 const ObservatoryContext = createContext<ObservatoryContextValue | null>(null);
@@ -156,7 +172,12 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
   const [selectedZodiacPartId, setSelectedZodiacPartId] = useState<
     string | null
   >(null);
-  const [figureAnimation, setFigureAnimation] = useState<boolean>(true);
+  const [figureAnimation, setFigureAnimation] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return true;
+    }
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
   const [constellationSet, setConstellationSetState] = useState<
     'classic' | 'zodiac'
   >('classic');
@@ -187,6 +208,7 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
   const hudSyncAccumRef = useRef<number>(0);
 
   const [cameraResetToken, setCameraResetToken] = useState<number>(0);
+  const [followSelectedBody, setFollowSelectedBody] = useState<boolean>(false);
   // Phones open with the 3D scene unobstructed; the inspector becomes a bottom sheet on demand.
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
@@ -374,6 +396,7 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
   );
 
   const requestCameraReset = useCallback(() => {
+    setFollowSelectedBody(false);
     setCameraResetToken((c) => c + 1);
   }, []);
 
@@ -390,6 +413,10 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
 
   const completeMission = useCallback((missionId: string) => {
     setCompletedMissions((prev) => saveCompletedMission(missionId, prev));
+  }, []);
+
+  const resetCompletedMissions = useCallback(() => {
+    setCompletedMissions(clearCompletedMissions());
   }, []);
 
   const value = useMemo<ObservatoryContextValue>(
@@ -450,6 +477,8 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
       jumpToMissionTarget,
       cameraResetToken,
       requestCameraReset,
+      followSelectedBody,
+      setFollowSelectedBody,
       inspectorOpen,
       setInspectorOpen,
       fieldTripsOpen,
@@ -458,6 +487,7 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
       setSoundEnabled,
       completedMissions,
       completeMission,
+      resetCompletedMissions,
     }),
     [
       realm,
@@ -502,11 +532,13 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
       jumpToMissionTarget,
       cameraResetToken,
       requestCameraReset,
+      followSelectedBody,
       inspectorOpen,
       fieldTripsOpen,
       soundEnabled,
       completedMissions,
       completeMission,
+      resetCompletedMissions,
     ],
   );
 

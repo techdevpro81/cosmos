@@ -6,6 +6,7 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
+import { EarthScaleBadge } from './EarthScaleBadge';
 import { KidExplorerGuide } from './KidExplorerGuide';
 import { ZodiacBreakdown } from './ZodiacBreakdown';
 import { CONSTELLATIONS } from '../data/constellationsData';
@@ -112,6 +113,8 @@ export function InspectorDrawer() {
               <strong className="text-indigo-300">Cosmic Scale Analogy: </strong>
               {body.copy.analogy}
             </div>
+
+            <EarthScaleBadge body={body} />
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="p-2 rounded-xl bg-slate-900/80 border border-slate-800">
@@ -492,7 +495,7 @@ export function InspectorDrawer() {
             </div>
 
             {stormStats && (
-              <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2 rounded-xl bg-slate-900/80 border border-slate-800">
                   <div className="text-slate-400">Mission Elapsed</div>
                   <div className="font-mono font-semibold text-white">

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, Layers, Rocket, Sparkles } from 'lucide-react';
+import { EarthScaleBadge } from './EarthScaleBadge';
 import { CONSTELLATIONS } from '../data/constellationsData';
 import { COSMIC_EVENTS } from '../data/eventsData';
 import { GALAXY_CLASSES } from '../data/galaxiesData';
@@ -129,6 +130,8 @@ export function KidExplorerGuide() {
           {body.copy.analogy}
         </div>
 
+        <EarthScaleBadge body={body} />
+
         {chipRow([
           { label: body.name === 'Sun' ? 'Across' : 'Width', value: `${body.diameterKm.toLocaleString()} km` },
           { label: 'Moons', value: `${body.moonsCount}` },
@@ -183,7 +186,7 @@ export function KidExplorerGuide() {
             <span className="font-bold">Think of it like: </span>
             {sc.copy.analogy}
           </div>
-          {chipRow([
+        {chipRow([
             { label: 'Heat', value: sc.tempRangeK },
             { label: 'How long it lives', value: sc.lifespanSummary },
           ])}

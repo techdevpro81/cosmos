@@ -2,10 +2,12 @@ import {
   Award,
   Compass,
   GraduationCap,
+  HelpCircle,
   Layers,
   Orbit,
   Rocket,
   RotateCcw,
+  Search,
   Sparkles,
   Star,
   Volume2,
@@ -30,7 +32,13 @@ const REALM_TABS: {
   { id: 'events-lab', label: '4D Event Lab', shortLabel: 'Events', icon: Zap },
 ];
 
-export function TopNavHud() {
+export function TopNavHud({
+  onOpenQuickJump,
+  onOpenGuide,
+}: {
+  onOpenQuickJump?: () => void;
+  onOpenGuide?: () => void;
+}) {
   const {
     realm,
     setRealm,
@@ -178,6 +186,34 @@ export function TopNavHud() {
             <VolumeX className="w-4 h-4" />
           )}
         </button>
+
+        {onOpenQuickJump && (
+          <button
+            type="button"
+            onClick={onOpenQuickJump}
+            aria-label="Quick Jump (Ctrl+K)"
+            title="Quick Jump (Ctrl/⌘K or /)"
+            className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:text-white hover:border-sky-400/60 transition cursor-pointer"
+          >
+            <Search className="w-3.5 h-3.5" />
+            <kbd className="hidden md:inline rounded bg-slate-800 px-1 py-0.5 font-mono text-[10px] text-slate-300">
+              ⌘K
+            </kbd>
+          </button>
+        )}
+
+        {onOpenGuide && (
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            aria-label="How to Explore Guide"
+            title="How to Explore (Young Explorer & Astrophysicist)"
+            className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-sky-300 hover:text-white hover:border-sky-400/60 transition cursor-pointer text-xs font-semibold"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">Guide</span>
+          </button>
+        )}
 
         <button
           type="button"

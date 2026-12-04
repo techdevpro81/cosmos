@@ -17,6 +17,7 @@ describe('Cosmos 4D Observatory App UI Integration', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Saturn$/i }));
     expect(screen.getByText(/^293$/)).toBeInTheDocument();
+    expect(screen.getByText(/wider than Earth/i)).toBeInTheDocument();
     expect(screen.getByText(/brightest crown of rings/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Astrophysicist/i }));
@@ -102,5 +103,66 @@ describe('Cosmos 4D Observatory App UI Integration', () => {
 
     expect(screen.getByText(/Space Weather Guardian/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Field Trips.*1\/5/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Reset Field Trip Progress/i }));
+    expect(screen.getByRole('button', { name: /Field Trips.*0\/5/i })).toBeInTheDocument();
+  });
+
+  it('supports Quick Jump search (Ctrl+K), keyboard shortcuts, and dismissible interaction hint', () => {
+    window.localStorage.clear();
+    render(<App />);
+
+    // Onboarding hint is visible and dismissible
+    const hint = screen.getByRole('status');
+    expect(hint).toHaveTextContent(/Drag to orbit/i);
+    fireEvent.click(screen.getByRole('button', { name: /Dismiss navigation hint/i }));
+    expect(screen.queryByRole('status')).toBeNull();
+
+    // Open Quick Jump with Ctrl+K and jump to Andromeda (Grand-Design Spiral Galaxy)
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const searchInput = screen.getByLabelText(/Search cosmic objects/i);
+    fireEvent.change(searchInput, { target: { value: 'Andromeda' } });
+    fireEvent.keyDown(searchInput, { key: 'Enter' });
+
+    expect(
+      screen.getByRole('heading', { name: /Grand-Design Spiral Galaxy/i }),
+    ).toBeInTheDocument();
+
+    // Number shortcut '1' switches back to Solar System
+    fireEvent.keyDown(window, { key: '1' });
+    expect(screen.getByRole('button', { name: /^Saturn$/i })).toBeInTheDocument();
+
+    // Track Body toggle activates and resets on camera reset shortcut 'r'
+    const trackBtn = screen.getByRole('button', { name: /Track Body/i });
+    fireEvent.click(trackBtn);
+    expect(screen.getByRole('button', { name: /Tracking Body/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.keyDown(window, { key: 'r' });
+    expect(screen.getByRole('button', { name: /Track Body/i })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('opens How to Explore guide with Young Explorer and Astrophysicist instructions', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /How to Explore Guide/i }));
+    expect(
+      screen.getByRole('dialog', { name: /How to Explore Cosmos 4D/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/1\. Fly & Spin in 3D/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Astrophysicist Guide/i }));
+    expect(
+      screen.getByText(/Camera Framing & Body Tracking/i),
+    ).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(
+      screen.queryByRole('dialog', { name: /How to Explore Cosmos 4D/i }),
+    ).toBeNull();
   });
 });

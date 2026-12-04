@@ -26,16 +26,19 @@ const FIGURE_FRAGMENT_SHADER = /* glsl */ `
   uniform float uOpacity;
   uniform float uReveal;
   uniform float uSeed;
+  uniform float uWaveAmp;
+  uniform float uGlintSpeed;
+  uniform vec3 uElementTint;
   uniform vec2 uPointer;
   varying vec2 vUv;
 
   void main() {
-    // Living paper: hatching drifts a fraction of a texel and leans with the pointer
+    // Living paper: hatching drifts and ripples according to the sign's element
     vec2 wobble = vec2(
-      sin(vUv.y * 9.0 + uTime * 0.25 + uSeed) * 0.0018,
-      cos(vUv.x * 7.0 - uTime * 0.20 + uSeed * 1.3) * 0.0014
+      sin(vUv.y * 9.0 + uTime * 0.45 + uSeed) * uWaveAmp,
+      cos(vUv.x * 7.0 - uTime * 0.35 + uSeed * 1.3) * (uWaveAmp * 0.8)
     );
-    vec2 uv = clamp(vUv + wobble + uPointer * 0.006, 0.0, 1.0);
+    vec2 uv = clamp(vUv + wobble + uPointer * 0.008, 0.0, 1.0);
 
     vec3 tex = texture2D(uMap, uv).rgb;
     float lum = max(tex.r, max(tex.g, tex.b));
@@ -50,18 +53,18 @@ const FIGURE_FRAGMENT_SHADER = /* glsl */ `
     float reveal = smoothstep(uReveal, uReveal - 0.45, front);
 
     // A diagonal glint that runs along the engraved strokes
-    float band = sin((vUv.y * 4.0 + vUv.x * 1.5) * 3.14159 - uTime * 0.9 + uSeed);
-    float glint = pow(max(band, 0.0), 9.0);
+    float band = sin((vUv.y * 4.0 + vUv.x * 1.5) * 3.14159 - uTime * uGlintSpeed + uSeed);
+    float glint = pow(max(band, 0.0), 8.0);
 
     // Fine shimmer tied to the line density itself
-    float shimmer = 0.82 + 0.18 * sin(uTime * 1.5 + lum * 16.0 + uSeed * 2.1);
+    float shimmer = 0.82 + 0.18 * sin(uTime * 1.8 + lum * 16.0 + uSeed * 2.1);
 
     // Warm halo breathing behind the figure
-    float halo = (1.0 - smoothstep(0.0, 0.90, radial)) * (0.10 + 0.05 * sin(uTime * 0.8 + uSeed));
+    float halo = (1.0 - smoothstep(0.0, 0.90, radial)) * (0.12 + 0.07 * sin(uTime * 1.0 + uSeed));
 
-    vec3 col = tex * shimmer * (1.0 + glint * 2.4);
-    col += vec3(1.0, 0.74, 0.36) * halo * 0.5;
-    col += vec3(0.16, 0.10, 0.03) * glint;
+    vec3 col = tex * shimmer * (1.0 + glint * 2.6);
+    col += uElementTint * halo * 0.55;
+    col += uElementTint * 0.22 * glint;
 
     gl_FragColor = vec4(col, mask * uOpacity * reveal);
   }
@@ -100,7 +103,15 @@ const FIGURE_AURA_FRAGMENT = /* glsl */ `
 `;
 
 /** Slow embers drifting up the plate, so the figure sits in moving air. */
-function FigureEmbers({ size, seed }: { size: number; seed: number }) {
+function FigureEmbers({
+  size,
+  seed,
+  animate,
+}: {
+  size: number;
+  seed: number;
+  animate: boolean;
+}) {
   const pointsRef = useRef<THREE.Points>(null);
   const count = 26;
 
@@ -114,21 +125,22 @@ function FigureEmbers({ size, seed }: { size: number; seed: number }) {
     for (let i = 0; i < count; i += 1) {
       arr[i * 3] = (rand() - 0.5) * size * 0.95;
       arr[i * 3 + 1] = (rand() - 0.5) * size * 0.95;
-      arr[i * 3 + 2] = 0.5 + rand() * 1.1;
+      arr[i * 3 + 2] = (rand() - 0.5) * 2.2;
     }
     return arr;
   }, [size, seed]);
 
   useFrame(({ clock }) => {
+    if (!animate) return;
     const points = pointsRef.current;
     if (!points) return;
     const attr = points.geometry.getAttribute('position') as THREE.BufferAttribute;
     const t = clock.getElapsedTime();
     for (let i = 0; i < count; i += 1) {
       const baseY = positions[i * 3 + 1];
-      const wrapped = ((baseY + size * 0.5 + t * (0.22 + i * 0.006)) % size) - size * 0.5;
+      const wrapped = ((baseY + size * 0.5 + t * (0.28 + i * 0.007)) % size) - size * 0.5;
       attr.setY(i, wrapped);
-      attr.setX(i, positions[i * 3] + Math.sin(t * 0.5 + i) * 0.09);
+      attr.setX(i, positions[i * 3] + Math.sin(t * 0.65 + i) * 0.12);
     }
     attr.needsUpdate = true;
   });
@@ -151,6 +163,16 @@ function FigureEmbers({ size, seed }: { size: number; seed: number }) {
   );
 }
 
+const ELEMENT_MOTION: Record<
+  'Fire' | 'Earth' | 'Air' | 'Water',
+  { waveAmp: number; glintSpeed: number; tint: [number, number, number]; swayMult: number }
+> = {
+  Fire: { waveAmp: 0.0028, glintSpeed: 1.45, tint: [1.0, 0.68, 0.28], swayMult: 1.2 },
+  Water: { waveAmp: 0.0042, glintSpeed: 0.95, tint: [0.42, 0.86, 1.0], swayMult: 1.15 },
+  Air: { waveAmp: 0.0024, glintSpeed: 1.25, tint: [0.76, 0.88, 1.0], swayMult: 1.3 },
+  Earth: { waveAmp: 0.0016, glintSpeed: 0.75, tint: [1.0, 0.78, 0.42], swayMult: 0.85 },
+};
+
 /**
  * Animated star-atlas plate for a zodiac sign: the classical figure drawn in
  * engraving style, sitting behind the constellation's real stars.
@@ -162,6 +184,7 @@ function ZodiacFigure({
   size,
   maxSize,
   seed,
+  element,
   animate,
 }: {
   src: string;
@@ -170,19 +193,23 @@ function ZodiacFigure({
   size: number;
   maxSize: number;
   seed: number;
+  element?: 'Fire' | 'Earth' | 'Air' | 'Water';
   animate: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const materialRef = useRef<THREE.ShaderMaterial>(null);
+  const backMaterialRef = useRef<THREE.ShaderMaterial>(null);
   const auraRef = useRef<THREE.Mesh>(null);
   const auraMaterialRef = useRef<THREE.ShaderMaterial>(null);
+  const outerRingRef = useRef<THREE.Mesh>(null);
   const revealRef = useRef(0);
+  const motion = ELEMENT_MOTION[element ?? 'Earth'];
 
   const auraUniforms = useMemo(
     () => ({
       uTime: { value: 0 },
       uSeed: { value: seed },
-      uOpacity: { value: 0.45 },
+      uOpacity: { value: 0.5 },
     }),
     [seed],
   );
@@ -193,12 +220,15 @@ function ZodiacFigure({
     () => ({
       uMap: { value: null as THREE.Texture | null },
       uTime: { value: 0 },
-      uOpacity: { value: 0.9 },
+      uOpacity: { value: 0.92 },
       uReveal: { value: 0 },
       uSeed: { value: seed },
+      uWaveAmp: { value: motion.waveAmp },
+      uGlintSpeed: { value: motion.glintSpeed },
+      uElementTint: { value: new THREE.Vector3(...motion.tint) },
       uPointer: { value: new THREE.Vector2(0, 0) },
     }),
-    [seed],
+    [seed, motion.waveAmp, motion.glintSpeed, motion.tint],
   );
 
   const { camera, size: viewport } = useThree();
@@ -232,6 +262,11 @@ function ZodiacFigure({
         mat.uniforms.uMap.value = loaded;
         mat.needsUpdate = true;
       }
+      const backMat = backMaterialRef.current;
+      if (backMat) {
+        backMat.uniforms.uMap.value = loaded;
+        backMat.needsUpdate = true;
+      }
     });
     return () => {
       cancelled = true;
@@ -242,15 +277,16 @@ function ZodiacFigure({
     const t = clock.getElapsedTime();
     revealRef.current = Math.min(1.6, revealRef.current + 0.018);
 
-    // Drive the uniforms on the live material (R3F may hand it its own copy)
-    const mat = materialRef.current;
-    if (mat) {
-      mat.uniforms.uReveal.value = revealRef.current;
-      mat.uniforms.uTime.value = animate ? t : 0;
-      mat.uniforms.uPointer.value.set(
-        animate ? pointer.x : 0,
-        animate ? pointer.y : 0,
-      );
+    // Drive the uniforms on both front & back live materials
+    for (const mat of [materialRef.current, backMaterialRef.current]) {
+      if (mat) {
+        mat.uniforms.uReveal.value = revealRef.current;
+        mat.uniforms.uTime.value = animate ? t : 0;
+        mat.uniforms.uPointer.value.set(
+          animate ? pointer.x : 0,
+          animate ? pointer.y : 0,
+        );
+      }
     }
 
     const auraMat = auraMaterialRef.current;
@@ -264,31 +300,31 @@ function ZodiacFigure({
       group.rotation.set(0, 0, 0);
       group.scale.setScalar(1);
       if (auraRef.current) auraRef.current.rotation.z = seed;
+      if (outerRingRef.current) outerRingRef.current.rotation.set(0.35, 0, 0);
       return;
     }
 
-    // Breathing drift in three axes, plus a parallax toward the pointer. The
-    // amplitudes stay a few percent of the plate so a sign moves visibly
-    // without ever wandering out of its framed area.
+    // Noticeable 3D figure-eight float + side-to-side turn so the plate's depth
+    // and back/side faces read clearly even before dragging.
     group.position.set(
-      x + Math.sin(t * 0.31 + seed) * 0.38,
-      y + Math.sin(t * 0.45 + seed * 1.7) * 0.46,
-      -2.2 + Math.sin(t * 0.37 + seed) * 0.5,
+      x + Math.sin(t * 0.42 + seed) * 0.55 * motion.swayMult,
+      y + Math.sin(t * 0.58 + seed * 1.7) * 0.62 * motion.swayMult,
+      -2.2 + Math.sin(t * 0.46 + seed) * 0.65,
     );
-    group.rotation.z = Math.sin(t * 0.23 + seed) * 0.035;
-    group.rotation.y = THREE.MathUtils.lerp(
-      group.rotation.y,
-      pointer.x * 0.1,
-      0.05,
-    );
-    group.rotation.x = THREE.MathUtils.lerp(
-      group.rotation.x,
-      -pointer.y * 0.07,
-      0.05,
-    );
-    group.scale.setScalar(1 + Math.sin(t * 0.6 + seed) * 0.018);
+    group.rotation.z = Math.sin(t * 0.32 + seed) * 0.065 * motion.swayMult;
+    group.rotation.y =
+      Math.sin(t * 0.48 + seed * 0.9) * 0.22 * motion.swayMult +
+      pointer.x * 0.16;
+    group.rotation.x =
+      Math.cos(t * 0.37 + seed) * 0.08 * motion.swayMult -
+      pointer.y * 0.11;
+    group.scale.setScalar(1 + Math.sin(t * 0.8 + seed) * 0.038);
 
-    if (auraRef.current) auraRef.current.rotation.z = t * 0.11 + seed;
+    if (auraRef.current) auraRef.current.rotation.z = t * 0.18 + seed;
+    if (outerRingRef.current) {
+      outerRingRef.current.rotation.y = t * 0.28 + seed;
+      outerRingRef.current.rotation.x = 0.35 + Math.sin(t * 0.4 + seed) * 0.18;
+    }
   });
 
   return (
@@ -307,7 +343,8 @@ function ZodiacFigure({
           side={THREE.DoubleSide}
         />
       </mesh>
-      <mesh>
+      {/* Front engraved face */}
+      <mesh position={[0, 0, 0.08]}>
         <planeGeometry args={[plateSize, plateSize]} />
         <shaderMaterial
           ref={materialRef}
@@ -316,10 +353,96 @@ function ZodiacFigure({
           fragmentShader={FIGURE_FRAGMENT_SHADER}
           transparent
           depthWrite={false}
-          side={THREE.DoubleSide}
+          side={THREE.FrontSide}
         />
       </mesh>
-      <FigureEmbers size={plateSize} seed={seed} />
+      {/* Back engraved face (visible when orbiting behind the plate) */}
+      <mesh position={[0, 0, -0.08]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[plateSize, plateSize]} />
+        <shaderMaterial
+          ref={backMaterialRef}
+          uniforms={uniforms}
+          vertexShader={FIGURE_VERTEX_SHADER}
+          fragmentShader={FIGURE_FRAGMENT_SHADER}
+          transparent
+          depthWrite={false}
+          side={THREE.FrontSide}
+        />
+      </mesh>
+      {/* 3D Astrolabe frame & precessing orbital ring visible from every angle */}
+      <mesh>
+        <torusGeometry args={[plateSize * 0.52, 0.065, 16, 72]} />
+        <meshBasicMaterial
+          color="#fbbf24"
+          transparent
+          opacity={0.42}
+        />
+      </mesh>
+      <mesh ref={outerRingRef} rotation={[0.35, 0, 0]}>
+        <torusGeometry args={[plateSize * 0.58, 0.035, 12, 72]} />
+        <meshBasicMaterial
+          color="#7dd3fc"
+          transparent
+          opacity={0.32}
+        />
+      </mesh>
+      <FigureEmbers size={plateSize} seed={seed} animate={animate} />
+    </group>
+  );
+}
+
+/** Stick-figure segment with a gliding starlight spark when animated. */
+function AnimatedConstellationLine({
+  start,
+  end,
+  index,
+  animate,
+}: {
+  start: [number, number, number];
+  end: [number, number, number];
+  index: number;
+  animate: boolean;
+}) {
+  const sparkRef = useRef<THREE.Mesh>(null);
+
+  useFrame(({ clock }) => {
+    const spark = sparkRef.current;
+    if (!spark) return;
+    if (!animate) {
+      spark.visible = false;
+      return;
+    }
+    spark.visible = true;
+    const t = clock.getElapsedTime();
+    const u = (t * 0.38 + index * 0.27) % 1;
+    spark.position.set(
+      THREE.MathUtils.lerp(start[0], end[0], u),
+      THREE.MathUtils.lerp(start[1], end[1], u),
+      THREE.MathUtils.lerp(start[2], end[2], u),
+    );
+    const fade = Math.sin(u * Math.PI);
+    spark.scale.setScalar(0.55 + fade * 0.75);
+  });
+
+  return (
+    <group>
+      <Line
+        points={[start, end]}
+        color="#38bdf8"
+        lineWidth={2.2}
+        transparent
+        opacity={animate ? 0.82 : 0.88}
+      />
+      <mesh ref={sparkRef} visible={animate}>
+        <sphereGeometry args={[0.14, 12, 12]} />
+        <meshBasicMaterial
+          color="#bae6fd"
+          transparent
+          opacity={0.9}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
     </group>
   );
 }
@@ -584,6 +707,7 @@ export function ConstellationsScene() {
           size={figureBounds.size}
           maxSize={framing.maxSize}
           seed={figureSeed}
+          element={constellation.zodiacFacts?.element}
           animate={figureAnimation}
         />
       )}
@@ -625,18 +749,17 @@ export function ConstellationsScene() {
         })}
 
       {/* Active Constellation Stick Lines */}
-      {constellation.lines.map(([a, b]) => {
+      {constellation.lines.map(([a, b], idx) => {
         const pa = starPositions.get(a);
         const pb = starPositions.get(b);
         if (!pa || !pb) return null;
         return (
-          <Line
+          <AnimatedConstellationLine
             key={`${a}-${b}`}
-            points={[pa, pb]}
-            color="#38bdf8"
-            lineWidth={2.2}
-            transparent
-            opacity={0.88}
+            start={pa}
+            end={pb}
+            index={idx}
+            animate={figureAnimation}
           />
         );
       })}

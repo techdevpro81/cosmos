@@ -1,4 +1,4 @@
-import { Eye, Flame } from 'lucide-react';
+import { Crosshair, Eye, Flame } from 'lucide-react';
 import { CONSTELLATIONS } from '../data/constellationsData';
 import { ZODIAC_SIGNS } from '../data/zodiacData';
 import { COSMIC_EVENTS } from '../data/eventsData';
@@ -55,6 +55,8 @@ export function QuickSelectorRibbon() {
     setEventProgress,
     setIsPlaying,
     setInspectorOpen,
+    followSelectedBody,
+    setFollowSelectedBody,
   } = useObservatory();
 
   const activeConstellations =
@@ -114,6 +116,30 @@ export function QuickSelectorRibbon() {
               True AU Scale
             </button>
           </div>
+          )}
+
+          {!interiorBodyId && (
+          <button
+            type="button"
+            onClick={() => {
+              const next = !followSelectedBody;
+              setFollowSelectedBody(next);
+              if (next) {
+                setSelectedBodyId(selectedBodyId);
+              }
+              cosmicSound.playSelectChime(next ? 1.2 : 0.9);
+            }}
+            aria-pressed={followSelectedBody}
+            title="Keep the camera locked onto the selected planet as it orbits"
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl text-xs font-semibold border transition cursor-pointer pointer-events-auto backdrop-blur-md ${
+              followSelectedBody
+                ? 'bg-sky-500/30 text-white border-sky-400/70 shadow-sm shadow-sky-500/20'
+                : 'bg-slate-950/75 text-slate-300 border-slate-800/90 hover:text-white hover:border-sky-400/50'
+            }`}
+          >
+            <Crosshair className="w-3.5 h-3.5 text-sky-300" />
+            <span>{followSelectedBody ? 'Tracking Body' : 'Track Body'}</span>
+          </button>
           )}
 
           {!interiorBodyId && scaleMode === 'true' && (

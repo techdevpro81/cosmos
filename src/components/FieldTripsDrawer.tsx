@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Award, CheckCircle2, Compass, X } from 'lucide-react';
+import { Award, CheckCircle2, Compass, RotateCcw, X } from 'lucide-react';
 import { FIELD_TRIP_MISSIONS } from '../data/missionsData';
 import { useObservatory } from '../state/observatoryStore';
 import { cosmicSound } from '../utils/soundEngine';
@@ -11,6 +11,7 @@ export function FieldTripsDrawer() {
     audienceLevel,
     completedMissions,
     completeMission,
+    resetCompletedMissions,
     jumpToMissionTarget,
   } = useObservatory();
 
@@ -41,14 +42,31 @@ export function FieldTripsDrawer() {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setFieldTripsOpen(false)}
-          aria-label="Close Field Trips"
-          className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          {completedMissions.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                resetCompletedMissions();
+                setWrongAttempt({});
+              }}
+              aria-label="Reset Field Trip Progress"
+              title="Reset earned badges"
+              className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-amber-200 hover:bg-slate-800 transition cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Reset</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setFieldTripsOpen(false)}
+            aria-label="Close Field Trips"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       <div className="space-y-3">
