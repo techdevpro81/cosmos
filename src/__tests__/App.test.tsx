@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
+import App from '../App';
+
+// jsdom has no WebGL2 context, so mock the 3D Canvas viewport container while testing full HUD/state integration
+vi.mock('../scenes/CosmosViewport', () => ({
+  CosmosViewport: () => <div data-testid="cosmos-webgl-viewport">3D Cosmos Viewport</div>,
+}));
+
+describe('Cosmos 4D Observatory App UI Integration', () => {
+  it('renders Solar System realm by default and swaps Kid <-> Astrophysicist copy while preserving Saturn (293 moons)', () => {
+    render(<App />);
+
+    expect(screen.getByTestId('cosmos-webgl-viewport')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Saturn/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Saturn$/i }));
+    expect(screen.getByText(/^293$/)).toBeInTheDocument();
+    expect(screen.getByText(/brightest crown of rings/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Astrophysicist/i }));
+    expect(screen.getByText(/Low-density gas giant/i)).toBeInTheDocument();
+    expect(screen.getByText(/^293$/)).toBeInTheDocument();
+  });
+
+  it('switches across Stars, Constellations, Galaxies, and 4D Event Lab with context-aware 4D controls', () => {
+    render(<App />);
+
+    // Stars realm
+    fireEvent.click(screen.getByRole('button', { name: /^Stars$/i }));
+    expect(screen.getByRole('button', { name: /4D Stellar Lifecycle/i })).toBeInTheDocument();
+
+    // Constellations realm
+    fireEvent.click(screen.getByRole('button', { name: /^Constellations$/i }));
+    expect(screen.getByRole('button', { name: /3D Depth View/i })).toBeInTheDocument();
+
+    // Galaxies realm
+    fireEvent.click(screen.getByRole('button', { name: /^Galaxies$/i }));
+    expect(screen.getByRole('heading', { name: /Barred Spiral/i })).toBeInTheDocument();
+
+    // 4D Event Lab realm: Solar Storm CME Speed + Galactic Merger/Flyby toggle
+    fireEvent.click(screen.getByRole('button', { name: /4D Event Lab/i }));
+    expect(screen.getByText(/CME Speed/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Milky Way & Andromeda/i }));
+    expect(screen.getByRole('button', { name: /Close Flyby/i })).toBeInTheDocument();
+  });
+
+  it('completes a guided Field Trip challenge and increments earned badge count to 1/5', () => {
+    window.localStorage.clear();
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Field Trips/i }));
+    expect(screen.getByText(/Shield Earth from a Solar Storm/i)).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /Earth’s global magnetic field \(Magnetosphere\)/i,
+      }),
+    );
+
+    expect(screen.getByText(/Space Weather Guardian/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Field Trips.*1\/5/i })).toBeInTheDocument();
+  });
+});
