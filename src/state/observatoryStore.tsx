@@ -76,12 +76,23 @@ export interface ObservatoryContextValue {
   selectedBodyId: string;
   setSelectedBodyId: (id: string) => void;
   bodyFocusToken: number;
+  interiorBodyId: string | null;
+  openInterior: (bodyId: string) => void;
+  closeInterior: () => void;
   selectedSpectralLetter: SpectralStarClass['letter'];
   setSelectedSpectralLetter: (letter: SpectralStarClass['letter']) => void;
   selectedLifecycleId: LifecycleTrack['id'];
   setSelectedLifecycleId: (id: LifecycleTrack['id']) => void;
   selectedConstellationId: string;
   setSelectedConstellationId: (id: string) => void;
+  /** Star currently drilled into in the zodiac anatomy panel, if any */
+  selectedZodiacPartId: string | null;
+  setSelectedZodiacPartId: (id: string | null) => void;
+  /** Drives the animated zodiac atlas plates (user can switch it off) */
+  figureAnimation: boolean;
+  setFigureAnimation: (enabled: boolean) => void;
+  constellationSet: 'classic' | 'zodiac';
+  setConstellationSet: (set: 'classic' | 'zodiac') => void;
   selectedGalaxyId: string;
   setSelectedGalaxyId: (id: string) => void;
   selectedEventId: EventId;
@@ -140,13 +151,21 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
     useState<SpectralStarClass['letter']>('G');
   const [selectedLifecycleId, setSelectedLifecycleId] =
     useState<LifecycleTrack['id']>('sun-like');
-  const [selectedConstellationId, setSelectedConstellationId] =
+  const [selectedConstellationIdState, setSelectedConstellationIdState] =
     useState<string>('orion');
+  const [selectedZodiacPartId, setSelectedZodiacPartId] = useState<
+    string | null
+  >(null);
+  const [figureAnimation, setFigureAnimation] = useState<boolean>(true);
+  const [constellationSet, setConstellationSetState] = useState<
+    'classic' | 'zodiac'
+  >('classic');
   const [selectedGalaxyId, setSelectedGalaxyId] = useState<string>(
     'barred-spiral-sbbc',
   );
   const [selectedEventId, setSelectedEventIdState] =
     useState<EventId>('solar-storm');
+  const [interiorBodyId, setInteriorBodyId] = useState<string | null>(null);
 
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [timeSpeed, setTimeSpeed] = useState<number>(1);
@@ -168,7 +187,11 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
   const hudSyncAccumRef = useRef<number>(0);
 
   const [cameraResetToken, setCameraResetToken] = useState<number>(0);
-  const [inspectorOpen, setInspectorOpen] = useState<boolean>(true);
+  // Phones open with the 3D scene unobstructed; the inspector becomes a bottom sheet on demand.
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return window.innerWidth >= 768;
+  });
   const [fieldTripsOpen, setFieldTripsOpen] = useState<boolean>(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
   const [completedMissions, setCompletedMissions] = useState<string[]>(() =>
@@ -178,6 +201,8 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
   const setSelectedBodyId = useCallback((id: string) => {
     setSelectedBodyIdState(id);
     setBodyFocusToken((c) => c + 1);
+    // While inside a cutaway, picking another body swaps the cross-section in place
+    setInteriorBodyId((prev) => (prev ? id : prev));
   }, []);
 
   const setIsScrubbing = useCallback((scrubbing: boolean) => {
@@ -212,13 +237,30 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
 
   const setRealm = useCallback((nextRealm: RealmId) => {
     setRealmState(nextRealm);
+    setInteriorBodyId(null);
     hudSyncAccumRef.current = 0;
-    if (nextRealm === 'constellations') {
-      setIsPlaying(false);
-    } else if (nextRealm === 'events-lab') {
-      setIsPlaying(true);
-    }
+    // Constellations are inspected at a fixed epoch; every other realm is a
+    // running timeline, so leaving the sky must resume playback rather than
+    // returning the user to a frozen clock.
+    setIsPlaying(nextRealm !== 'constellations');
   }, []);
+
+  const setSelectedConstellationId = useCallback((id: string) => {
+    setSelectedConstellationIdState(id);
+    // A sign's anatomy panel belongs to that sign only
+    setSelectedZodiacPartId(null);
+  }, []);
+
+  const setConstellationSet = useCallback(
+    (set: 'classic' | 'zodiac') => {
+      setConstellationSetState(set);
+      // Each set has its own star patterns, so the old selection cannot carry over
+      setSelectedConstellationIdState(set === 'zodiac' ? 'aries' : 'orion');
+      setSelectedZodiacPartId(null);
+      setConstellationYears(0);
+    },
+    [setConstellationYears],
+  );
 
   const setSelectedEventId = useCallback(
     (id: EventId) => {
@@ -335,6 +377,17 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
     setCameraResetToken((c) => c + 1);
   }, []);
 
+  const openInterior = useCallback((bodyId: string) => {
+    setSelectedBodyIdState(bodyId);
+    setInteriorBodyId(bodyId);
+  }, []);
+
+  const closeInterior = useCallback(() => {
+    setInteriorBodyId(null);
+    // Reframe the Solar System on the way back out of the dive
+    setCameraResetToken((c) => c + 1);
+  }, []);
+
   const completeMission = useCallback((missionId: string) => {
     setCompletedMissions((prev) => saveCompletedMission(missionId, prev));
   }, []);
@@ -352,12 +405,21 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
       selectedBodyId,
       setSelectedBodyId,
       bodyFocusToken,
+      interiorBodyId,
+      openInterior,
+      closeInterior,
       selectedSpectralLetter,
       setSelectedSpectralLetter,
       selectedLifecycleId,
       setSelectedLifecycleId,
-      selectedConstellationId,
+      selectedConstellationId: selectedConstellationIdState,
       setSelectedConstellationId,
+      selectedZodiacPartId,
+      setSelectedZodiacPartId,
+      figureAnimation,
+      setFigureAnimation,
+      constellationSet,
+      setConstellationSet,
       selectedGalaxyId,
       setSelectedGalaxyId,
       selectedEventId,
@@ -406,9 +468,17 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
       selectedBodyId,
       setSelectedBodyId,
       bodyFocusToken,
+      interiorBodyId,
+      openInterior,
+      closeInterior,
       selectedSpectralLetter,
       selectedLifecycleId,
-      selectedConstellationId,
+      selectedConstellationIdState,
+      setSelectedConstellationId,
+      selectedZodiacPartId,
+      figureAnimation,
+      constellationSet,
+      setConstellationSet,
       selectedGalaxyId,
       selectedEventId,
       setSelectedEventId,

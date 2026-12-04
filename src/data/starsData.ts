@@ -1,10 +1,11 @@
 import type { LifecycleTrack, SpectralStarClass } from '../types/cosmos';
+import { blackbodyHex } from '../utils/starColor';
 
 export const SPECTRAL_CLASSES: SpectralStarClass[] = [
   {
     letter: 'O',
     label: 'Blue Hyper-Hot',
-    colorHex: '#60a5fa',
+    colorHex: blackbodyHex(38000),
     tempRangeK: '> 30,000 K',
     typicalTempK: 38000,
     solarMasses: 40,
@@ -23,7 +24,7 @@ export const SPECTRAL_CLASSES: SpectralStarClass[] = [
   {
     letter: 'B',
     label: 'Blue-White Luminous',
-    colorHex: '#93c5fd',
+    colorHex: blackbodyHex(18000),
     tempRangeK: '10,000 – 30,000 K',
     typicalTempK: 18000,
     solarMasses: 12,
@@ -42,7 +43,7 @@ export const SPECTRAL_CLASSES: SpectralStarClass[] = [
   {
     letter: 'A',
     label: 'Pure White',
-    colorHex: '#f1f5f9',
+    colorHex: blackbodyHex(9000),
     tempRangeK: '7,500 – 10,000 K',
     typicalTempK: 9000,
     solarMasses: 2.2,
@@ -61,7 +62,7 @@ export const SPECTRAL_CLASSES: SpectralStarClass[] = [
   {
     letter: 'F',
     label: 'Yellow-White',
-    colorHex: '#fef9c3',
+    colorHex: blackbodyHex(6700),
     tempRangeK: '6,000 – 7,500 K',
     typicalTempK: 6700,
     solarMasses: 1.4,
@@ -79,8 +80,8 @@ export const SPECTRAL_CLASSES: SpectralStarClass[] = [
   },
   {
     letter: 'G',
-    label: 'Golden Yellow (Sun-Like)',
-    colorHex: '#fde047',
+    label: 'Warm White (Sun-Like)',
+    colorHex: blackbodyHex(5778),
     tempRangeK: '5,200 – 6,000 K',
     typicalTempK: 5778,
     solarMasses: 1.0,
@@ -99,7 +100,7 @@ export const SPECTRAL_CLASSES: SpectralStarClass[] = [
   {
     letter: 'K',
     label: 'Warm Orange',
-    colorHex: '#fb923c',
+    colorHex: blackbodyHex(4400),
     tempRangeK: '3,700 – 5,200 K',
     typicalTempK: 4400,
     solarMasses: 0.75,
@@ -118,7 +119,7 @@ export const SPECTRAL_CLASSES: SpectralStarClass[] = [
   {
     letter: 'M',
     label: 'Cool Red',
-    colorHex: '#ef4444',
+    colorHex: blackbodyHex(3100),
     tempRangeK: '< 3,700 K',
     typicalTempK: 3100,
     solarMasses: 0.25,

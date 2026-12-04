@@ -1,5 +1,15 @@
-import { ChevronLeft, ChevronRight, Sparkles, Zap } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Layers,
+  Sparkles,
+  Zap,
+} from 'lucide-react';
+import { KidExplorerGuide } from './KidExplorerGuide';
+import { ZodiacBreakdown } from './ZodiacBreakdown';
 import { CONSTELLATIONS } from '../data/constellationsData';
+import { ZODIAC_SIGNS } from '../data/zodiacData';
 import { COSMIC_EVENTS } from '../data/eventsData';
 import { GALAXY_CLASSES } from '../data/galaxiesData';
 import { SOLAR_BODIES } from '../data/solarSystemData';
@@ -23,6 +33,7 @@ export function InspectorDrawer() {
     selectedLifecycleId,
     lifecycleProgress,
     selectedConstellationId,
+    constellationSet,
     selectedGalaxyId,
     selectedEventId,
     setSelectedEventId,
@@ -33,6 +44,7 @@ export function InspectorDrawer() {
     setInspectorOpen,
     fieldTripsOpen,
     triggerSolarStormFromSolarSystem,
+    openInterior,
   } = useObservatory();
 
   if (!inspectorOpen) {
@@ -56,12 +68,13 @@ export function InspectorDrawer() {
       aria-label="Cosmic Object Inspector"
       className={`${
         fieldTripsOpen ? 'hidden lg:flex' : 'flex'
-      } pointer-events-auto ml-auto self-end sm:self-stretch w-full sm:w-96 max-h-full overflow-y-auto rounded-2xl bg-slate-950/82 backdrop-blur-xl border border-indigo-500/30 shadow-2xl p-4 text-slate-100 flex-col gap-3`}
+      } pointer-events-auto ml-auto flex-col gap-3 self-end overflow-y-auto w-full max-h-[46dvh] rounded-t-2xl border border-b-0 border-indigo-500/30 bg-slate-950/92 p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] text-slate-100 shadow-2xl backdrop-blur-xl sm:max-h-full sm:w-96 sm:self-stretch sm:rounded-2xl sm:border-b sm:p-4`}
     >
+      <div className="mx-auto -mt-1.5 mb-0.5 h-1 w-10 shrink-0 rounded-full bg-slate-600/70 sm:hidden" />
       <div className="flex items-center justify-between border-b border-slate-800 pb-2">
         <span className="text-[12px] font-semibold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" />
-          {isKid ? 'Young Explorer Guide' : 'Astrophysicist Telemetry'}
+          {isKid ? 'Explorer Field Notes' : 'Astrophysicist Telemetry'}
         </span>
         <button
           type="button"
@@ -69,10 +82,15 @@ export function InspectorDrawer() {
           aria-label="Collapse Inspector Panel"
           className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition cursor-pointer"
         >
-          <ChevronRight className="w-4 h-4" />
+          <ChevronDown className="w-4 h-4 sm:hidden" />
+          <ChevronRight className="hidden w-4 h-4 sm:block" />
         </button>
       </div>
 
+      {isKid ? (
+        <KidExplorerGuide />
+      ) : (
+        <>
       {/* 1. SOLAR SYSTEM INSPECTOR */}
       {realm === 'solar-system' && (() => {
         const body =
@@ -126,6 +144,40 @@ export function InspectorDrawer() {
               <span className="text-slate-400 font-medium">Atmosphere: </span>
               {body.atmosphereSummary}
             </div>
+
+            {body.distanceAu > 0 && (
+              <div className="space-y-1.5 rounded-xl border border-violet-500/35 bg-violet-500/10 p-2.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-violet-300">
+                  Derived from Kepler’s Third Law (a = {body.distanceAu} AU)
+                </div>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] text-slate-200">
+                  <span className="text-slate-400">Orbital period</span>
+                  <span className="text-right text-white">
+                    {Math.pow(body.distanceAu, 1.5).toFixed(2)} yr
+                  </span>
+                  <span className="text-slate-400">Mean orbital speed</span>
+                  <span className="text-right text-white">
+                    {(29.78 / Math.sqrt(body.distanceAu)).toFixed(2)} km/s
+                  </span>
+                  <span className="text-slate-400">Solar irradiance</span>
+                  <span className="text-right text-white">
+                    {(1361 / (body.distanceAu * body.distanceAu)).toFixed(1)} W/m²
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                openInterior(body.id);
+                cosmicSound.playSelectChime(0.85);
+              }}
+              className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-sky-500/80 to-indigo-500/80 hover:from-sky-500 hover:to-indigo-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer"
+            >
+              <Layers className="w-4 h-4" />
+              <span>Drill In: See the Inside of {body.name}</span>
+            </button>
 
             {body.notableMoons.length > 0 && (
               <div className="space-y-1.5">
@@ -277,9 +329,17 @@ export function InspectorDrawer() {
 
       {/* 3. CONSTELLATIONS INSPECTOR */}
       {realm === 'constellations' && (() => {
+        const constellationList =
+          constellationSet === 'zodiac' ? ZODIAC_SIGNS : CONSTELLATIONS;
         const c =
-          CONSTELLATIONS.find((item) => item.id === selectedConstellationId) ??
-          CONSTELLATIONS[0];
+          constellationList.find(
+            (item) => item.id === selectedConstellationId,
+          ) ?? constellationList[0];
+        // Zodiac signs get the full drill-down: profile, per-star anatomy,
+        // deep-sky objects and the myth behind the figure.
+        if (constellationSet === 'zodiac' && c.zodiacFacts) {
+          return <ZodiacBreakdown key={c.id} sign={c} />;
+        }
         const maxLy = Math.max(...c.stars.map((s) => s.distanceLy), 100);
         return (
           <div className="space-y-3">
@@ -287,7 +347,19 @@ export function InspectorDrawer() {
               <div className="text-xs font-mono text-sky-300">
                 {c.nickname} • {c.hemisphere}
               </div>
-              <h2 className="text-xl font-bold text-white">{c.name}</h2>
+              <div className="flex items-center gap-2">
+                {c.symbol && (
+                  <span className="text-2xl leading-none text-amber-300">
+                    {c.symbol}
+                  </span>
+                )}
+                <h2 className="text-xl font-bold text-white">{c.name}</h2>
+              </div>
+              {c.dateRange && (
+                <div className="text-xs font-semibold text-amber-200/90">
+                  {c.dateRange} • ecliptic {c.eclipticLonDeg}°
+                </div>
+              )}
             </div>
 
             <p className="text-xs sm:text-sm leading-relaxed text-slate-200">
@@ -455,6 +527,8 @@ export function InspectorDrawer() {
           </div>
         );
       })()}
+        </>
+      )}
     </aside>
   );
 }

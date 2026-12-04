@@ -17,12 +17,17 @@ import { useObservatory } from '../state/observatoryStore';
 import type { RealmId } from '../types/cosmos';
 import { cosmicSound } from '../utils/soundEngine';
 
-const REALM_TABS: { id: RealmId; label: string; icon: typeof Orbit }[] = [
-  { id: 'solar-system', label: 'Solar System', icon: Orbit },
-  { id: 'stars', label: 'Stars', icon: Star },
-  { id: 'constellations', label: 'Constellations', icon: Compass },
-  { id: 'galaxies', label: 'Galaxies', icon: Layers },
-  { id: 'events-lab', label: '4D Event Lab', icon: Zap },
+const REALM_TABS: {
+  id: RealmId;
+  label: string;
+  shortLabel: string;
+  icon: typeof Orbit;
+}[] = [
+  { id: 'solar-system', label: 'Solar System', shortLabel: 'Solar', icon: Orbit },
+  { id: 'stars', label: 'Stars', shortLabel: 'Stars', icon: Star },
+  { id: 'constellations', label: 'Constellations', shortLabel: 'Sky', icon: Compass },
+  { id: 'galaxies', label: 'Galaxies', shortLabel: 'Galaxy', icon: Layers },
+  { id: 'events-lab', label: '4D Event Lab', shortLabel: 'Events', icon: Zap },
 ];
 
 export function TopNavHud() {
@@ -49,13 +54,15 @@ export function TopNavHud() {
   };
 
   return (
-    <header className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-slate-950/75 backdrop-blur-xl border-b border-indigo-500/25">
+    <header
+      className="relative z-20 grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1.5 border-b border-indigo-500/25 bg-slate-950/75 px-2.5 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-xl sm:flex sm:flex-wrap sm:justify-between sm:gap-2 sm:px-3 sm:py-2.5"
+    >
       {/* Brand Title */}
-      <div className="flex items-center gap-2.5">
+      <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2.5">
         <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
           <Sparkles className="w-5 h-5 text-white" />
         </div>
-        <div>
+        <div className="min-w-0">
           <h1 className="text-sm sm:text-base font-bold tracking-tight text-white leading-none">
             Cosmos 4D
           </h1>
@@ -68,7 +75,7 @@ export function TopNavHud() {
       {/* Five Cosmic Realm Tabs */}
       <nav
         aria-label="Cosmic Realms"
-        className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5"
+        className="col-span-3 row-start-2 flex w-full items-center gap-0.5 overflow-x-auto py-0.5 sm:order-2 sm:w-auto sm:gap-1"
       >
         {REALM_TABS.map((tab) => {
           const Icon = tab.icon;
@@ -77,25 +84,28 @@ export function TopNavHud() {
             <button
               key={tab.id}
               type="button"
+              aria-label={tab.label}
+              title={tab.label}
               onClick={() => {
                 setRealm(tab.id);
                 cosmicSound.playSelectChime(1.0);
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+              className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 text-[11px] font-semibold transition cursor-pointer sm:flex-none sm:gap-1.5 sm:px-3 sm:text-xs ${
                 active
                   ? 'bg-sky-500/25 text-white border border-sky-400/70 shadow-sm shadow-sky-500/20'
                   : 'text-slate-300 hover:text-white hover:bg-slate-800/70 border border-transparent'
               }`}
             >
-              <Icon className="w-3.5 h-3.5 text-sky-300" />
-              <span>{tab.label}</span>
+              <Icon className="w-3.5 h-3.5 shrink-0 text-sky-300" />
+              <span className="truncate sm:hidden">{tab.shortLabel}</span>
+              <span className="hidden whitespace-nowrap sm:inline">{tab.label}</span>
             </button>
           );
         })}
       </nav>
 
       {/* Audience Level Switch + Field Trips + Audio + Camera Reset */}
-      <div className="flex items-center gap-1.5">
+      <div className="col-start-3 row-start-1 flex items-center justify-end gap-1 sm:order-3 sm:gap-1.5">
         <div
           role="group"
           aria-label="Learning Depth"
@@ -104,41 +114,50 @@ export function TopNavHud() {
           <button
             type="button"
             onClick={() => setAudienceLevel('kid')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            aria-pressed={audienceLevel === 'kid'}
+            aria-label="Young Explorer"
+            title="Young Explorer"
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold transition cursor-pointer sm:px-2.5 ${
               audienceLevel === 'kid'
                 ? 'bg-amber-500/25 text-amber-200 border border-amber-400/60'
                 : 'text-slate-400 hover:text-slate-200 border border-transparent'
             }`}
           >
             <Rocket className="w-3.5 h-3.5" />
-            <span>Young Explorer</span>
+            <span className="hidden sm:inline">Young Explorer</span>
           </button>
           <button
             type="button"
             onClick={() => setAudienceLevel('adult')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            aria-pressed={audienceLevel === 'adult'}
+            aria-label="Astrophysicist"
+            title="Astrophysicist"
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold transition cursor-pointer sm:px-2.5 ${
               audienceLevel === 'adult'
                 ? 'bg-violet-500/30 text-violet-100 border border-violet-400/60'
                 : 'text-slate-400 hover:text-slate-200 border border-transparent'
             }`}
           >
             <GraduationCap className="w-3.5 h-3.5" />
-            <span>Astrophysicist</span>
+            <span className="hidden sm:inline">Astrophysicist</span>
           </button>
         </div>
 
         <button
           type="button"
           onClick={() => setFieldTripsOpen(!fieldTripsOpen)}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+          aria-label={`Field Trips (${completedMissions.length}/${FIELD_TRIP_MISSIONS.length})`}
+          title="Field Trips"
+          className={`flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer sm:px-2.5 ${
             fieldTripsOpen
               ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100'
               : 'bg-slate-900/80 border-slate-700/80 text-emerald-300 hover:border-emerald-400/60'
           }`}
         >
           <Award className="w-3.5 h-3.5" />
-          <span>
-            Field Trips ({completedMissions.length}/{FIELD_TRIP_MISSIONS.length})
+          <span className="hidden sm:inline">Field Trips</span>
+          <span className="font-mono">
+            {completedMissions.length}/{FIELD_TRIP_MISSIONS.length}
           </span>
         </button>
 

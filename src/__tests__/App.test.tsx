@@ -55,6 +55,38 @@ describe('Cosmos 4D Observatory App UI Integration', () => {
     expect(screen.getByRole('button', { name: /Close Flyby/i })).toBeInTheDocument();
   });
 
+  it('drills into a planet interior from the inspector and returns to orbit', () => {
+    render(<App />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Drill In: See the Inside of Earth/i }),
+    );
+
+    expect(screen.getByRole('heading', { name: /Inside Earth/i })).toBeInTheDocument();
+    expect(screen.getByText(/Inner core/i)).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: /Cosmic Object Inspector/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Return to orbit/i }));
+    expect(
+      screen.getByRole('complementary', { name: /Cosmic Object Inspector/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('starts the star-birth sequence from the Young Explorer guide', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Stars$/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Watch a star being born/i }),
+    );
+
+    // The guide must have switched into the lifecycle view at its first stage
+    expect(
+      screen.getByRole('heading', { name: /Stellar Nursery/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Pause 4D/i })).toBeInTheDocument();
+  });
+
   it('completes a guided Field Trip challenge and increments earned badge count to 1/5', () => {
     window.localStorage.clear();
     render(<App />);

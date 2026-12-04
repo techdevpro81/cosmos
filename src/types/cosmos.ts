@@ -126,10 +126,37 @@ export interface ConstellationStar {
   role: string;
 }
 
+export interface ZodiacFacts {
+  /** Classical (triplicity) element of the tropical sign */
+  element: 'Fire' | 'Earth' | 'Air' | 'Water';
+  /** Quadruplicity: cardinal, fixed or mutable */
+  modality: 'Cardinal' | 'Fixed' | 'Mutable';
+  /** Traditional ruling planet, plus the modern ruler where it differs */
+  ruler: string;
+  /** IAU constellation area in square degrees */
+  areaSqDeg: number;
+  /** IAU three-letter abbreviation */
+  iauAbbrev: string;
+  /** id of this constellation's brightest star */
+  brightestStarId: string;
+  /** Real deep-sky objects that lie inside the constellation */
+  deepSky: { name: string; note: string }[];
+  /** The classical myth behind the figure */
+  myth: string;
+}
+
 export interface ConstellationData {
   id: string;
   name: string;
   nickname: string;
+  /** Zodiac glyph, e.g. ♈ — only set for the twelve zodiac signs */
+  symbol?: string;
+  /** Conventional tropical date range, e.g. 'Mar 21 – Apr 19' */
+  dateRange?: string;
+  /** Midpoint of the sign's 30° ecliptic sector, in degrees */
+  eclipticLonDeg?: number;
+  /** Sign profile shown in the inspector drill-down; only set for the zodiac */
+  zodiacFacts?: ZodiacFacts;
   hemisphere: string;
   bestSeason: string;
   stars: ConstellationStar[];
@@ -191,4 +218,26 @@ export interface FieldTripMission {
   options: string[];
   correctIndex: number;
   explanation: string;
+}
+
+export interface InteriorLayer {
+  id: string;
+  name: string;
+  /** Outer radius of this layer as a fraction of the body's mean radius (0–1). */
+  outerRadiusFraction: number;
+  state: 'solid' | 'liquid' | 'plastic' | 'gas' | 'plasma' | 'supercritical';
+  tempLabel: string;
+  composition: string;
+  color: string;
+  copy: {
+    kid: string;
+    adult: string;
+  };
+}
+
+export interface PlanetInterior {
+  /** One-line framing of how well constrained this interior is. */
+  summary: string;
+  /** Ordered innermost → outermost; the final layer's fraction is 1. */
+  layers: InteriorLayer[];
 }

@@ -3,3 +3,6 @@ dist/
 .superpowers/
 .tavily/
 *.log
+Cosmos/
+*.tsbuildinfo
+screenshots/

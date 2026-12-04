@@ -1,4 +1,17 @@
 import * as THREE from 'three';
+import { EARTH_LAKE_RINGS, EARTH_LAND_RINGS } from '../data/earthLand';
+import {
+  paintComet,
+  paintJupiter,
+  paintMars,
+  paintMercury,
+  paintNeptune,
+  paintPluto,
+  paintSaturn,
+  paintSun,
+  paintUranus,
+  paintVenus,
+} from './planetPainters';
 
 const bodyTextureCache = new Map<string, THREE.CanvasTexture>();
 const ringTextureCache = new Map<string, THREE.CanvasTexture>();
@@ -21,8 +34,19 @@ export function getProceduralBodyTexture(bodyId: string): THREE.CanvasTexture {
   if (cached) return cached;
 
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 256;
+  // Detailed surfaces (real coastlines, banding, granulation) get 4x the texels
+  const hiRes = new Set([
+    'earth',
+    'mars',
+    'mercury',
+    'jupiter',
+    'saturn',
+    'pluto',
+    'sun',
+  ]);
+  const detailed = hiRes.has(bodyId);
+  canvas.width = detailed ? 1024 : 512;
+  canvas.height = detailed ? 512 : 256;
 
   if (!isJsdomEnv()) {
     const ctx = canvas.getContext('2d');
@@ -75,84 +99,84 @@ function paintBodySurface(
   );
 
   if (bodyId === 'sun') {
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#ff7b00');
-    grad.addColorStop(0.5, '#ffbe2e');
-    grad.addColorStop(1, '#ff6a00');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-
-    // Solar granulation cells
-    for (let i = 0; i < 420; i += 1) {
-      const x = rand() * w;
-      const y = rand() * h;
-      const r = 3 + rand() * 14;
-      ctx.fillStyle =
-        rand() > 0.45 ? 'rgba(255, 244, 180, 0.28)' : 'rgba(220, 68, 5, 0.25)';
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Active sunspot groups near solar mid-latitudes
-    for (let i = 0; i < 8; i += 1) {
-      const sx = rand() * w;
-      const sy = h * (0.3 + rand() * 0.4);
-      ctx.fillStyle = 'rgba(255, 250, 210, 0.55)';
-      ctx.beginPath();
-      ctx.arc(sx, sy, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(65, 18, 0, 0.85)';
-      ctx.beginPath();
-      ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    paintSun(ctx, w, h);
     return;
   }
 
   if (bodyId === 'earth') {
+    // Equirectangular projection of real Natural Earth coastlines
+    const projectX = (lon: number) => ((lon + 180) / 360) * w;
+    const projectY = (lat: number) => ((90 - lat) / 180) * h;
+
+    const buildPath = (rings: number[][]) => {
+      const path = new Path2D();
+      for (const ring of rings) {
+        for (let i = 0; i < ring.length; i += 2) {
+          const x = projectX(ring[i]);
+          const y = projectY(ring[i + 1]);
+          if (i === 0) path.moveTo(x, y);
+          else path.lineTo(x, y);
+        }
+        path.closePath();
+      }
+      return path;
+    };
+
+    // Ocean: darker toward the poles
     const ocean = ctx.createLinearGradient(0, 0, 0, h);
-    ocean.addColorStop(0, '#1e3a8a');
-    ocean.addColorStop(0.5, '#1d4ed8');
-    ocean.addColorStop(1, '#172554');
+    ocean.addColorStop(0, '#0f2f57');
+    ocean.addColorStop(0.5, '#1b4f96');
+    ocean.addColorStop(1, '#0f2f57');
     ctx.fillStyle = ocean;
     ctx.fillRect(0, 0, w, h);
 
-    // Continents
-    const continents = [
-      [110, 88, 58, 42],
-      [155, 155, 36, 54],
-      [265, 82, 50, 34],
-      [275, 138, 44, 48],
-      [355, 86, 72, 44],
-      [415, 172, 34, 24],
-    ];
-    continents.forEach(([cx, cy, rx, ry]) => {
-      for (let blob = 0; blob < 18; blob += 1) {
-        const bx = cx + (rand() - 0.5) * rx;
-        const by = cy + (rand() - 0.5) * ry;
-        const br = 10 + rand() * 22;
-        ctx.fillStyle = rand() > 0.3 ? '#16a34a' : '#ca8a04';
-        ctx.beginPath();
-        ctx.arc(bx, by, br, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
+    // Land, tinted by latitude: ice → tundra → boreal → temperate → desert → tropics
+    const biome = ctx.createLinearGradient(0, 0, 0, h);
+    biome.addColorStop(0.0, '#eef4f8');
+    biome.addColorStop(0.1, '#b9c4bd');
+    biome.addColorStop(0.2, '#4b6b3a');
+    biome.addColorStop(0.3, '#5d7d42');
+    biome.addColorStop(0.36, '#c9ae6a');
+    biome.addColorStop(0.45, '#3f6b33');
+    biome.addColorStop(0.55, '#3f6b33');
+    biome.addColorStop(0.64, '#b9a165');
+    biome.addColorStop(0.7, '#5d7d42');
+    biome.addColorStop(0.8, '#4b6b3a');
+    biome.addColorStop(0.9, '#b9c4bd');
+    biome.addColorStop(1.0, '#eef4f8');
 
-    // Polar ice caps
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(0, 0, w, 16);
-    ctx.fillRect(0, h - 18, w, 18);
+    ctx.fillStyle = biome;
+    ctx.fill(buildPath(EARTH_LAND_RINGS));
 
-    // Swirling clouds
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
-    for (let i = 0; i < 65; i += 1) {
+    // Inland seas (Caspian, Great Lakes basins) back to water
+    if (EARTH_LAKE_RINGS.length > 0) {
+      ctx.fillStyle = '#1b4f96';
+      ctx.fill(buildPath(EARTH_LAKE_RINGS));
+    }
+
+    // Sea ice / permanent caps, faded in over a few degrees of latitude
+    const northIce = ctx.createLinearGradient(0, 0, 0, projectY(66));
+    northIce.addColorStop(0, 'rgba(246,250,253,0.98)');
+    northIce.addColorStop(1, 'rgba(246,250,253,0)');
+    ctx.fillStyle = northIce;
+    ctx.fillRect(0, 0, w, projectY(66));
+
+    const southIce = ctx.createLinearGradient(0, projectY(-58), 0, h);
+    southIce.addColorStop(0, 'rgba(246,250,253,0)');
+    southIce.addColorStop(1, 'rgba(246,250,253,0.98)');
+    ctx.fillStyle = southIce;
+    ctx.fillRect(0, projectY(-58), w, h - projectY(-58));
+
+    // A light cloud veil, kept faint so the geography stays readable
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
+    for (let i = 0; i < 46; i += 1) {
       ctx.beginPath();
       ctx.ellipse(
         rand() * w,
-        20 + rand() * (h - 40),
-        18 + rand() * 38,
-        3 + rand() * 6,
-        (rand() - 0.5) * 0.4,
+        h * 0.1 + rand() * h * 0.8,
+        26 + rand() * 62,
+        4 + rand() * 10,
+        (rand() - 0.5) * 0.25,
         0,
         Math.PI * 2,
       );
@@ -162,143 +186,51 @@ function paintBodySurface(
   }
 
   if (bodyId === 'mars') {
-    ctx.fillStyle = '#c2410c';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 140; i += 1) {
-      ctx.fillStyle =
-        rand() > 0.5 ? 'rgba(251, 146, 60, 0.32)' : 'rgba(124, 45, 18, 0.38)';
-      ctx.beginPath();
-      ctx.arc(rand() * w, rand() * h, 6 + rand() * 26, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Valles Marineris canyon scar
-    ctx.strokeStyle = 'rgba(67, 20, 7, 0.7)';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.35, h * 0.52);
-    ctx.bezierCurveTo(w * 0.45, h * 0.49, w * 0.56, h * 0.55, w * 0.66, h * 0.51);
-    ctx.stroke();
-    // Polar caps
-    ctx.fillStyle = 'rgba(255, 250, 245, 0.9)';
-    ctx.fillRect(0, 0, w, 11);
-    ctx.fillRect(0, h - 11, w, 11);
+    paintMars(ctx, w, h);
     return;
   }
 
   if (bodyId === 'jupiter') {
-    const bands = [
-      '#78350f',
-      '#fde68a',
-      '#b45309',
-      '#fef3c7',
-      '#9a3412',
-      '#fcd34d',
-      '#c2410c',
-      '#fef3c7',
-      '#92400e',
-      '#d97706',
-      '#78350f',
-    ];
-    const bh = h / bands.length;
-    bands.forEach((color, idx) => {
-      ctx.fillStyle = color;
-      ctx.fillRect(0, idx * bh, w, bh + 1);
-    });
-    // Turbulent eddies
-    for (let i = 0; i < 90; i += 1) {
-      ctx.fillStyle =
-        rand() > 0.5 ? 'rgba(255,255,255,0.18)' : 'rgba(120,53,15,0.22)';
-      ctx.beginPath();
-      ctx.ellipse(rand() * w, rand() * h, 24 + rand() * 45, 3 + rand() * 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Great Red Spot
-    ctx.fillStyle = '#dc2626';
-    ctx.beginPath();
-    ctx.ellipse(w * 0.62, h * 0.63, 30, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#fca5a5';
-    ctx.lineWidth = 3;
-    ctx.stroke();
+    paintJupiter(ctx, w, h);
     return;
   }
 
   if (bodyId === 'saturn') {
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#a16207');
-    grad.addColorStop(0.25, '#fde047');
-    grad.addColorStop(0.5, '#fef9c3');
-    grad.addColorStop(0.75, '#eab308');
-    grad.addColorStop(1, '#854d0e');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 6) {
-      ctx.fillStyle =
-        y % 12 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(113,63,18,0.12)';
-      ctx.fillRect(0, y, w, 3);
-    }
+    paintSaturn(ctx, w, h);
     return;
   }
 
-  if (bodyId === 'uranus' || bodyId === 'neptune') {
-    const isUranus = bodyId === 'uranus';
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, isUranus ? '#0ea5e9' : '#1e3a8a');
-    grad.addColorStop(0.5, isUranus ? '#7dd3fc' : '#2563eb');
-    grad.addColorStop(1, isUranus ? '#0284c7' : '#172554');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 45; i += 1) {
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.2)';
-      ctx.beginPath();
-      ctx.ellipse(rand() * w, rand() * h, 35 + rand() * 50, 2 + rand() * 4, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (!isUranus) {
-      // Great Dark Spot analog
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
-      ctx.beginPath();
-      ctx.ellipse(w * 0.4, h * 0.58, 22, 12, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
+  if (bodyId === 'uranus') {
+    paintUranus(ctx, w, h);
+    return;
+  }
+
+  if (bodyId === 'neptune') {
+    paintNeptune(ctx, w, h);
     return;
   }
 
   if (bodyId === 'venus') {
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#ca8a04');
-    grad.addColorStop(0.5, '#fef08a');
-    grad.addColorStop(1, '#a16207');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 70; i += 1) {
-      ctx.fillStyle = 'rgba(202, 138, 4, 0.22)';
-      ctx.beginPath();
-      ctx.ellipse(rand() * w, rand() * h, 40 + rand() * 60, 5 + rand() * 8, 0.12, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    paintVenus(ctx, w, h);
     return;
   }
 
   if (bodyId === 'pluto') {
-    ctx.fillStyle = '#a8a29e';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 80; i += 1) {
-      ctx.fillStyle = rand() > 0.5 ? 'rgba(127, 29, 29, 0.35)' : 'rgba(231, 229, 228, 0.35)';
-      ctx.beginPath();
-      ctx.arc(rand() * w, rand() * h, 8 + rand() * 20, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Bright Tombaugh Regio heart feature
-    ctx.fillStyle = '#fafaf9';
-    ctx.beginPath();
-    ctx.arc(w * 0.48, h * 0.52, 26, 0, Math.PI * 2);
-    ctx.arc(w * 0.56, h * 0.52, 24, 0, Math.PI * 2);
-    ctx.fill();
+    paintPluto(ctx, w, h);
     return;
   }
 
-  // Mercury / Comet / cratered rocky worlds
+  if (bodyId === 'mercury') {
+    paintMercury(ctx, w, h);
+    return;
+  }
+
+  if (bodyId === 'comet') {
+    paintComet(ctx, w, h);
+    return;
+  }
+
+  // Comet nucleus / unknown cratered worlds
   ctx.fillStyle = bodyId === 'comet' ? '#334155' : '#9ca3af';
   ctx.fillRect(0, 0, w, h);
   for (let i = 0; i < 160; i += 1) {

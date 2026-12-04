@@ -1,5 +1,6 @@
 import { Eye, Flame } from 'lucide-react';
 import { CONSTELLATIONS } from '../data/constellationsData';
+import { ZODIAC_SIGNS } from '../data/zodiacData';
 import { COSMIC_EVENTS } from '../data/eventsData';
 import { GALAXY_CLASSES } from '../data/galaxiesData';
 import { SOLAR_BODIES } from '../data/solarSystemData';
@@ -36,12 +37,17 @@ export function QuickSelectorRibbon() {
     setSelectedLifecycleId,
     selectedConstellationId,
     setSelectedConstellationId,
+    constellationSet,
+    setConstellationSet,
     constellation3DMode,
     setConstellation3DMode,
+    figureAnimation,
+    setFigureAnimation,
     selectedGalaxyId,
     setSelectedGalaxyId,
     selectedEventId,
     setSelectedEventId,
+    interiorBodyId,
     cmeSpeedKmS,
     setCmeSpeedKmS,
     galaxyOutcome,
@@ -51,12 +57,15 @@ export function QuickSelectorRibbon() {
     setInspectorOpen,
   } = useObservatory();
 
+  const activeConstellations =
+    constellationSet === 'zodiac' ? ZODIAC_SIGNS : CONSTELLATIONS;
+
   return (
-    <div className="relative z-10 px-3 pt-2.5 flex flex-wrap items-center gap-2 pointer-events-none">
+    <div className="relative z-10 flex flex-col gap-1.5 px-2.5 pt-2 pointer-events-none sm:flex-row sm:flex-wrap sm:items-center sm:gap-2 sm:px-3 sm:pt-2.5">
       {/* SOLAR SYSTEM SELECTOR + SCALE TOGGLE */}
       {realm === 'solar-system' && (
         <>
-          <div className="flex items-center gap-1 overflow-x-auto max-w-full bg-slate-950/75 backdrop-blur-md border border-slate-800/90 rounded-2xl p-1 pointer-events-auto">
+          <div className="scroll-fade-x flex items-center gap-1 overflow-x-auto max-w-full bg-slate-950/75 backdrop-blur-md border border-slate-800/90 rounded-2xl p-1 pointer-events-auto">
             {SOLAR_BODIES.map((body) => {
               const active = selectedBodyId === body.id;
               return (
@@ -80,6 +89,7 @@ export function QuickSelectorRibbon() {
             })}
           </div>
 
+          {!interiorBodyId && (
           <div className="flex items-center gap-1 bg-slate-950/75 backdrop-blur-md border border-slate-800/90 rounded-2xl p-1 pointer-events-auto">
             <button
               type="button"
@@ -104,8 +114,9 @@ export function QuickSelectorRibbon() {
               True AU Scale
             </button>
           </div>
+          )}
 
-          {scaleMode === 'true' && (
+          {!interiorBodyId && scaleMode === 'true' && (
             <div className="px-3 py-1 rounded-xl bg-amber-950/80 border border-amber-400/50 text-amber-100 text-xs pointer-events-auto">
               🔭 Space is vast! At true AU orbital ratios, inner planets sit tight near the Sun while Neptune orbits 30× farther out.
             </div>
@@ -189,8 +200,43 @@ export function QuickSelectorRibbon() {
       {/* CONSTELLATIONS REALM SELECTOR + EARTH 2D <-> 3D DEPTH TOGGLE */}
       {realm === 'constellations' && (
         <>
+          <div
+            role="group"
+            aria-label="Constellation Set"
+            className="flex items-center gap-1 bg-slate-950/75 backdrop-blur-md border border-slate-800/90 rounded-2xl p-1 pointer-events-auto"
+          >
+            <button
+              type="button"
+              aria-pressed={constellationSet === 'classic'}
+              onClick={() => setConstellationSet('classic')}
+              className={`px-2.5 py-1 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                constellationSet === 'classic'
+                  ? 'bg-sky-500/30 text-white border border-sky-400/70'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              Sky Figures
+            </button>
+            <button
+              type="button"
+              aria-pressed={constellationSet === 'zodiac'}
+              aria-label="Zodiac signs (12)"
+              onClick={() => setConstellationSet('zodiac')}
+              className={`px-2.5 py-1 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                constellationSet === 'zodiac'
+                  ? 'bg-amber-500/25 text-amber-100 border border-amber-400/70'
+                  : 'text-amber-200 border border-amber-400/35 hover:border-amber-400/70 hover:text-amber-100'
+              }`}
+            >
+              <span className="mr-1" aria-hidden="true">
+                ♈
+              </span>
+              Zodiac (12)
+            </button>
+          </div>
+
           <div className="flex items-center gap-1 overflow-x-auto max-w-full bg-slate-950/75 backdrop-blur-md border border-slate-800/90 rounded-2xl p-1 pointer-events-auto">
-            {CONSTELLATIONS.map((c) => (
+            {activeConstellations.map((c) => (
               <button
                 key={c.id}
                 type="button"
@@ -204,12 +250,28 @@ export function QuickSelectorRibbon() {
                     : 'text-slate-300 hover:text-white border border-transparent'
                 }`}
               >
+                {c.symbol ? (
+                  <span className="mr-1 text-amber-200">{c.symbol}</span>
+                ) : null}
                 {c.name}
               </button>
             ))}
           </div>
 
           <div className="flex items-center gap-1 bg-slate-950/75 backdrop-blur-md border border-slate-800/90 rounded-2xl p-1 pointer-events-auto">
+            <button
+              type="button"
+              aria-pressed={figureAnimation}
+              onClick={() => setFigureAnimation(!figureAnimation)}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                figureAnimation
+                  ? 'bg-amber-500/25 text-amber-100 border border-amber-400/60'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              <span aria-hidden="true">✦</span>
+              <span>Motion {figureAnimation ? 'On' : 'Off'}</span>
+            </button>
             <button
               type="button"
               onClick={() => setConstellation3DMode(false)}
@@ -287,7 +349,7 @@ export function QuickSelectorRibbon() {
           </div>
 
           {selectedEventId === 'solar-storm' && (
-            <div className="flex items-center gap-2.5 px-3 py-1 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-sky-500/40 pointer-events-auto text-xs">
+            <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-sky-500/40 pointer-events-auto text-xs sm:gap-2.5 sm:py-1">
               <label className="flex items-center gap-2 text-sky-200 font-medium">
                 <span>CME Speed:</span>
                 <input

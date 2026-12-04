@@ -9,9 +9,18 @@ import {
 
 const SPEED_OPTIONS = [0.25, 1, 4, 15];
 
+// Same four speeds, described the way each audience actually thinks about them
+const KID_SPEED_LABELS: Record<number, string> = {
+  0.25: 'Snail',
+  1: 'Cruise',
+  4: 'Fast',
+  15: 'Warp',
+};
+
 export function TimeControlBar() {
   const {
     realm,
+    audienceLevel,
     starsSubMode,
     setStarsSubMode,
     isPlaying,
@@ -30,6 +39,7 @@ export function TimeControlBar() {
     eventProgress,
     setEventProgress,
     galaxyOutcome,
+    interiorBodyId,
     resetCurrentTimeline,
   } = useObservatory();
 
@@ -48,6 +58,23 @@ export function TimeControlBar() {
   );
 
   const isStaticSpectralView = realm === 'stars' && starsSubMode === 'spectral';
+
+  // The 4D clock drives orbits and events, neither of which is on screen inside a cutaway.
+  if (interiorBodyId) {
+    return (
+      <footer
+        aria-label="Interior View"
+        className="relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-indigo-500/30 bg-slate-950/85 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-xl"
+      >
+        <span className="text-xs font-mono text-sky-300">
+          Interior cutaway • true radius proportions
+        </span>
+        <span className="hidden text-xs text-slate-400 sm:inline">
+          Drag to orbit the slice • Return to orbit to scrub time
+        </span>
+      </footer>
+    );
+  }
 
   return (
     <footer
@@ -109,7 +136,9 @@ export function TimeControlBar() {
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              {spd}x
+              {audienceLevel === 'kid'
+                ? KID_SPEED_LABELS[spd] ?? `${spd}x`
+                : `${spd}x`}
             </button>
           ))}
         </div>
