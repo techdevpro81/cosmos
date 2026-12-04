@@ -17,6 +17,8 @@ import {
 } from '../utils/proceduralTextures';
 import { cosmicSound } from '../utils/soundEngine';
 
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
+
 function createBeltPositions(
   innerR: number,
   outerR: number,
@@ -42,6 +44,7 @@ function createBeltPositions(
 function PlanetNode({ body }: { body: SolarBody }) {
   const {
     simDays,
+    liveClockRef,
     scaleMode,
     selectedBodyId,
     setSelectedBodyId,
@@ -51,6 +54,10 @@ function PlanetNode({ body }: { body: SolarBody }) {
   const groupRef = useRef<THREE.Group>(null);
   const spinRef = useRef<THREE.Mesh>(null);
   const coronaRef = useRef<THREE.Mesh>(null);
+  const ionTailRef = useRef<THREE.Group>(null);
+  const dustTailRef = useRef<THREE.Group>(null);
+
+  const tmpDir = useMemo(() => new THREE.Vector3(), []);
 
   const texture = useMemo(() => getProceduralBodyTexture(body.id), [body.id]);
   const ringTexture = useMemo(
@@ -65,23 +72,41 @@ function PlanetNode({ body }: { body: SolarBody }) {
 
   const { radius } = getScaledRadiusAndDistance(body, scaleMode);
   const isSelected = selectedBodyId === body.id;
-  const pos = computeOrbitalPosition3D(body, simDays, scaleMode);
-
-  // Comet anti-solar ion & dust tail vectors
-  const cometTails = useMemo(
-    () => (body.id === 'comet' ? computeCometTailVectors(pos) : null),
-    [body.id, pos],
+  const initialPos = useMemo(
+    () => computeOrbitalPosition3D(body, simDays, scaleMode),
+    [body, simDays, scaleMode],
   );
 
   useFrame(({ clock }, delta) => {
+    const currentDays = liveClockRef.current.simDays;
+    const pos = computeOrbitalPosition3D(body, currentDays, scaleMode);
+    if (groupRef.current) {
+      groupRef.current.position.set(pos[0], pos[1], pos[2]);
+    }
+
     if (spinRef.current && body.rotationPeriodHours !== 0) {
       const dir = body.rotationPeriodHours < 0 ? -1 : 1;
       const rate = Math.min(2.5, 18 / Math.abs(body.rotationPeriodHours));
       spinRef.current.rotation.y += dir * rate * delta;
     }
+
     if (coronaRef.current) {
       const pulse = 1 + Math.sin(clock.getElapsedTime() * 2.6) * 0.045;
       coronaRef.current.scale.setScalar(pulse);
+    }
+
+    // Zero-allocation 60Hz orientation of Comet anti-solar ion & dust tail cones
+    if (body.id === 'comet' && ionTailRef.current && dustTailRef.current) {
+      const tails = computeCometTailVectors(pos);
+      tmpDir.set(tails.ionDir[0], tails.ionDir[1], tails.ionDir[2]).normalize();
+      ionTailRef.current.quaternion.setFromUnitVectors(UP_AXIS, tmpDir);
+      ionTailRef.current.scale.set(1, 0.5 + tails.intensity * 1.1, 1);
+
+      tmpDir
+        .set(tails.dustDir[0], tails.dustDir[1], tails.dustDir[2])
+        .normalize();
+      dustTailRef.current.quaternion.setFromUnitVectors(UP_AXIS, tmpDir);
+      dustTailRef.current.scale.set(1, 0.45 + tails.intensity * 0.9, 1);
     }
   });
 
@@ -106,8 +131,7 @@ function PlanetNode({ body }: { body: SolarBody }) {
         />
       )}
 
-      <group ref={groupRef} position={pos}>
-        {/* Axial tilt container */}
+      <group ref={groupRef} position={initialPos}>
         <group rotation={[0, 0, tiltRad]}>
           <mesh ref={spinRef} onClick={handleSelect}>
             <sphereGeometry args={[radius, 40, 32]} />
@@ -122,7 +146,6 @@ function PlanetNode({ body }: { body: SolarBody }) {
             )}
           </mesh>
 
-          {/* Solar glowing corona shells */}
           {body.id === 'sun' && (
             <mesh ref={coronaRef}>
               <sphereGeometry args={[radius * 1.24, 32, 32]} />
@@ -135,7 +158,6 @@ function PlanetNode({ body }: { body: SolarBody }) {
             </mesh>
           )}
 
-          {/* Planetary Ring System */}
           {body.hasRings && ringTexture && (
             <mesh rotation={[Math.PI / 2, 0, 0]} onClick={handleSelect}>
               <ringGeometry
@@ -155,7 +177,6 @@ function PlanetNode({ body }: { body: SolarBody }) {
           )}
         </group>
 
-        {/* Selection Halo */}
         {isSelected && (
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <ringGeometry args={[radius * 1.45, radius * 1.56, 48]} />
@@ -168,52 +189,38 @@ function PlanetNode({ body }: { body: SolarBody }) {
           </mesh>
         )}
 
-        {/* Dynamic 4D Anti-Solar Comet Tails */}
-        {body.id === 'comet' && cometTails && (
+        {/* Zero-allocation 4D Anti-Solar Comet Tails */}
+        {body.id === 'comet' && (
           <group>
-            {/* Glowing cyan coma */}
             <mesh>
-              <sphereGeometry args={[radius * 1.9, 20, 20]} />
-              <meshBasicMaterial
-                color="#67e8f9"
-                transparent
-                opacity={0.32 * cometTails.intensity}
-              />
+              <sphereGeometry args={[radius * 1.8, 18, 18]} />
+              <meshBasicMaterial color="#67e8f9" transparent opacity={0.28} />
             </mesh>
-            {/* Straight blue ionized plasma tail blown directly away from the Sun */}
-            <Line
-              points={[
-                [0, 0, 0],
-                [
-                  cometTails.ionDir[0] * 9.5 * cometTails.intensity,
-                  cometTails.ionDir[1] * 9.5 * cometTails.intensity,
-                  cometTails.ionDir[2] * 9.5 * cometTails.intensity,
-                ],
-              ]}
-              color="#38bdf8"
-              lineWidth={3.2}
-              transparent
-              opacity={0.85 * cometTails.intensity}
-            />
-            {/* Curved golden silicate dust tail */}
-            <Line
-              points={[
-                [0, 0, 0],
-                [
-                  cometTails.dustDir[0] * 7.2 * cometTails.intensity,
-                  cometTails.dustDir[1] * 7.2 * cometTails.intensity,
-                  cometTails.dustDir[2] * 7.2 * cometTails.intensity,
-                ],
-              ]}
-              color="#fde047"
-              lineWidth={2.4}
-              transparent
-              opacity={0.68 * cometTails.intensity}
-            />
+            <group ref={ionTailRef}>
+              <mesh position={[0, 4.5, 0]}>
+                <coneGeometry args={[0.38, 9, 16, 1, true]} />
+                <meshBasicMaterial
+                  color="#38bdf8"
+                  transparent
+                  opacity={0.55}
+                  side={THREE.DoubleSide}
+                />
+              </mesh>
+            </group>
+            <group ref={dustTailRef}>
+              <mesh position={[0, 3.6, 0]}>
+                <coneGeometry args={[0.62, 7.2, 16, 1, true]} />
+                <meshBasicMaterial
+                  color="#fde047"
+                  transparent
+                  opacity={0.38}
+                  side={THREE.DoubleSide}
+                />
+              </mesh>
+            </group>
           </group>
         )}
 
-        {/* Orbiting Notable Moons (shown in Discovery Scale when selected or for Earth/Jupiter/Saturn) */}
         {scaleMode === 'discovery' &&
           (isSelected ||
             body.id === 'earth' ||
@@ -221,7 +228,7 @@ function PlanetNode({ body }: { body: SolarBody }) {
             body.id === 'saturn') &&
           body.notableMoons.map((moon) => {
             const mAngle =
-              (simDays / moon.orbitPeriodDays) * Math.PI * 2 * 0.18;
+              (simDays / moon.orbitPeriodDays) * Math.PI * 2 * 0.08;
             const mx = Math.cos(mAngle) * moon.orbitRadiusScene;
             const mz = Math.sin(mAngle) * moon.orbitRadiusScene;
             return (
@@ -241,28 +248,29 @@ function PlanetNode({ body }: { body: SolarBody }) {
             );
           })}
 
-        {/* Floating Body Pill Label */}
-        <Html
-          distanceFactor={scaleMode === 'discovery' ? 38 : 120}
-          position={[0, radius + 0.9, 0]}
-          center
-        >
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedBodyId(body.id);
-              setInspectorOpen(true);
-              cosmicSound.playSelectChime(1.1);
-            }}
-            className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap transition border backdrop-blur-sm cursor-pointer ${
-              isSelected
-                ? 'bg-sky-500/30 border-sky-300 text-white shadow-md shadow-sky-500/20'
-                : 'bg-slate-950/70 border-slate-700/70 text-slate-200 hover:border-sky-400/70'
-            }`}
+        {(scaleMode === 'discovery' || isSelected || body.distanceAu >= 5) && (
+          <Html
+            distanceFactor={scaleMode === 'discovery' ? 38 : 140}
+            position={[0, radius + 0.9, 0]}
+            center
           >
-            {body.name}
-          </button>
-        </Html>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedBodyId(body.id);
+                setInspectorOpen(true);
+                cosmicSound.playSelectChime(1.1);
+              }}
+              className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap transition border backdrop-blur-sm cursor-pointer ${
+                isSelected
+                  ? 'bg-sky-500/30 border-sky-300 text-white shadow-md shadow-sky-500/20'
+                  : 'bg-slate-950/70 border-slate-700/70 text-slate-200 hover:border-sky-400/70'
+              }`}
+            >
+              {body.name}
+            </button>
+          </Html>
+        )}
       </group>
     </group>
   );
@@ -289,12 +297,11 @@ export function SolarSystemScene() {
 
   return (
     <group>
-      {/* Sunlight illuminating planetary day sides + soft starlight fill */}
       <ambientLight intensity={0.26} />
       <pointLight
         position={[0, 0, 0]}
         intensity={3.2}
-        distance={2000}
+        distance={3000}
         decay={0}
         color="#fff4db"
       />
@@ -303,7 +310,6 @@ export function SolarSystemScene() {
         <PlanetNode key={body.id} body={body} />
       ))}
 
-      {/* Main Asteroid Belt (between Mars & Jupiter) */}
       <points key={`asteroids-${scaleMode}`}>
         <bufferGeometry>
           <bufferAttribute
@@ -319,7 +325,6 @@ export function SolarSystemScene() {
         />
       </points>
 
-      {/* Outer Icy Kuiper Belt (beyond Neptune) */}
       <points key={`kuiper-${scaleMode}`}>
         <bufferGeometry>
           <bufferAttribute

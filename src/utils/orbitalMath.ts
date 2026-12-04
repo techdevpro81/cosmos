@@ -152,6 +152,51 @@ export function computeConstellationStarPosition3D(
   return [x, y, z];
 }
 
+export function projectConstellationStarToLocalView(
+  star: ConstellationStar,
+  centroidRaDeg: number,
+  centroidDecDeg: number,
+  yearsOffset: number,
+  depthFactor: number,
+): [number, number, number] {
+  const pos = computeConstellationStarPosition3D(star, yearsOffset, depthFactor);
+  const ra0 = (centroidRaDeg * Math.PI) / 180;
+  const dec0 = (centroidDecDeg * Math.PI) / 180;
+
+  // Forward unit vector from Earth [0,0,0] toward constellation center
+  const fwd: [number, number, number] = [
+    Math.cos(dec0) * Math.cos(ra0),
+    Math.sin(dec0),
+    -Math.cos(dec0) * Math.sin(ra0),
+  ];
+
+  // Local sky right = normalize(cross(fwd, celestialNorth=[0,1,0])) = [fwd.z, 0, -fwd.x] / len
+  // Wait: cross(fwd, [0,1,0]) = (-fwd.z, 0, fwd.x). Looking along fwd, East/left-right on sky:
+  let rx = -fwd[2];
+  let ry = 0;
+  let rz = fwd[0];
+  const rLen = Math.hypot(rx, ry, rz) || 1;
+  rx /= rLen;
+  rz /= rLen;
+
+  // Local sky up = cross(right, fwd) -> points toward Celestial North (+Y)
+  const ux = ry * fwd[2] - rz * fwd[1];
+  const uy = rz * fwd[0] - rx * fwd[2];
+  const uz = rx * fwd[1] - ry * fwd[0];
+
+  const dotRight = pos[0] * rx + pos[1] * ry + pos[2] * rz;
+  const dotUp = pos[0] * ux + pos[1] * uy + pos[2] * uz;
+  const dotFwd = pos[0] * fwd[0] + pos[1] * fwd[1] + pos[2] * fwd[2];
+
+  const angularMagnification = 2.2;
+  const localX = dotRight * angularMagnification;
+  const localY = dotUp * angularMagnification;
+  // At depthFactor=0, dotFwd ≈ 26 so localZ ≈ 0 (flat face-on sky plane); at depthFactor=1, stars spread along -Z by light-year distance
+  const localZ = -(dotFwd - 26) * 1.55;
+
+  return [localX, localY, localZ];
+}
+
 export function getEventStageAtProgress(
   event: CosmicEventData,
   progress: number,

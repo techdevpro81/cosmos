@@ -82,7 +82,7 @@ export const CONSTELLATIONS: ConstellationData[] = [
       ['ruchbah', 'segin'],
     ],
     copy: {
-      kid: 'Cassiopeia draws a giantzig-zag "W" or "M" right across the glowing band of our Milky Way! From Earth it looks neat, but its middle star sits 10 times farther away than its right-end star Caph!',
+      kid: 'Cassiopeia draws a giant zig-zag "W" or "M" right across the glowing band of our Milky Way! From Earth it looks neat, but its middle star sits 10 times farther away than its right-end star Caph!',
       adult: 'Prominent circumpolar asterism spanning a 10× distance gradient from nearby F-subgiant Caph (54.7 ly) out to eruptive shell Be-star Gamma Cassiopeiae (~550 ly). Caph’s rapid nearby proper motion visibly opens the W over ±100,000 years.',
       analogy: 'A zig-zag connect-the-dots stretching 500 light-years deep into the Milky Way’s Perseus direction!',
     },

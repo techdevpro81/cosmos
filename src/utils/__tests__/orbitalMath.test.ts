@@ -11,6 +11,7 @@ import {
   computeSolarStormTelemetry,
   getEventStageAtProgress,
   getScaledRadiusAndDistance,
+  projectConstellationStarToLocalView,
 } from '../orbitalMath';
 
 describe('4D Orbital, Constellation & Cosmic Event Math', () => {
@@ -82,6 +83,31 @@ describe('4D Orbital, Constellation & Cosmic Event Math', () => {
     );
 
     expect(Math.abs(sepFuture - sepNow)).toBeGreaterThan(0.5);
+
+    // Every constellation (including high-declination Ursa Major and Crux) must face the +Z camera squarely in Earth 2D Sky
+    CONSTELLATIONS.forEach((c) => {
+      const meanRa = c.stars.reduce((s, st) => s + st.raDeg, 0) / c.stars.length;
+      const meanDec = c.stars.reduce((s, st) => s + st.decDeg, 0) / c.stars.length;
+      const pts2d = c.stars.map((st) =>
+        projectConstellationStarToLocalView(st, meanRa, meanDec, 0, 0),
+      );
+      const xs = pts2d.map((p) => p[0]);
+      const ys = pts2d.map((p) => p[1]);
+      const zs = pts2d.map((p) => p[2]);
+      const skySpan = Math.hypot(
+        Math.max(...xs) - Math.min(...xs),
+        Math.max(...ys) - Math.min(...ys),
+      );
+      const zSpread2d = Math.max(...zs) - Math.min(...zs);
+      expect(skySpan).toBeGreaterThan(4);
+      expect(zSpread2d).toBeLessThan(skySpan * 0.35);
+
+      const pts3d = c.stars.map((st) =>
+        projectConstellationStarToLocalView(st, meanRa, meanDec, 0, 1),
+      );
+      const zs3d = pts3d.map((p) => p[2]);
+      expect(Math.max(...zs3d) - Math.min(...zs3d)).toBeGreaterThan(zSpread2d + 2);
+    });
   });
 
   it('clamps out-of-bounds or NaN event progress and distinguishes galactic merger vs flyby', () => {

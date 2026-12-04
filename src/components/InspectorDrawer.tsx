@@ -31,6 +31,7 @@ export function InspectorDrawer() {
     cmeSpeedKmS,
     inspectorOpen,
     setInspectorOpen,
+    fieldTripsOpen,
     triggerSolarStormFromSolarSystem,
   } = useObservatory();
 
@@ -40,7 +41,7 @@ export function InspectorDrawer() {
         type="button"
         onClick={() => setInspectorOpen(true)}
         aria-label="Open Inspector Panel"
-        className="fixed right-3 top-20 z-20 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-950/85 backdrop-blur-md border border-sky-500/40 text-sky-200 text-xs font-semibold shadow-lg cursor-pointer hover:bg-slate-900"
+        className="pointer-events-auto ml-auto self-start flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-950/85 backdrop-blur-md border border-sky-500/40 text-sky-200 text-xs font-semibold shadow-lg cursor-pointer hover:bg-slate-900"
       >
         <ChevronLeft className="w-4 h-4" />
         <span>Inspector</span>
@@ -53,7 +54,9 @@ export function InspectorDrawer() {
   return (
     <aside
       aria-label="Cosmic Object Inspector"
-      className="fixed right-3 bottom-20 sm:top-20 sm:bottom-20 z-20 w-[calc(100vw-1.5rem)] sm:w-96 max-h-[52vh] sm:max-h-none overflow-y-auto rounded-2xl bg-slate-950/82 backdrop-blur-xl border border-indigo-500/30 shadow-2xl p-4 text-slate-100 flex flex-col gap-3"
+      className={`${
+        fieldTripsOpen ? 'hidden lg:flex' : 'flex'
+      } pointer-events-auto ml-auto self-end sm:self-stretch w-full sm:w-96 max-h-full overflow-y-auto rounded-2xl bg-slate-950/82 backdrop-blur-xl border border-indigo-500/30 shadow-2xl p-4 text-slate-100 flex-col gap-3`}
     >
       <div className="flex items-center justify-between border-b border-slate-800 pb-2">
         <span className="text-[12px] font-semibold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">

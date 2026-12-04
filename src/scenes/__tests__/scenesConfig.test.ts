@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GALAXY_CLASSES } from '../../data/galaxiesData';
 import { generateGalaxyParticles } from '../GalaxiesScene';
+import { GALACTIC_COLLISION_PARTICLE_COUNTS } from '../EventsLabScene';
 
 describe('3D/4D Scene Particle & Geometry Generators', () => {
   it('enforces the <= 12,000 GPU particle budget cap and produces finite coordinates across all Hubble classes', () => {
@@ -33,5 +34,11 @@ describe('3D/4D Scene Particle & Geometry Generators', () => {
     }
 
     expect(sbAbsY / count).toBeLessThan((e0AbsY / count) * 0.45);
+
+    const totalMergerPoints =
+      GALACTIC_COLLISION_PARTICLE_COUNTS.milkyWay +
+      GALACTIC_COLLISION_PARTICLE_COUNTS.andromeda +
+      GALACTIC_COLLISION_PARTICLE_COUNTS.mergedElliptical;
+    expect(totalMergerPoints).toBeLessThanOrEqual(12_000);
   });
 });

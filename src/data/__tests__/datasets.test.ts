@@ -23,6 +23,22 @@ describe('Verified Astrophysical Datasets', () => {
     expect(byId.pluto).toBeDefined();
     expect(byId.comet).toBeDefined();
 
+    const allNotableMoonNames = SOLAR_BODIES.flatMap((b) =>
+      b.notableMoons.map((m) => m.name),
+    );
+    expect(allNotableMoonNames).toEqual(
+      expect.arrayContaining([
+        'The Moon',
+        'Io',
+        'Europa',
+        'Ganymede',
+        'Callisto',
+        'Titan',
+        'Enceladus',
+        'Triton',
+      ]),
+    );
+
     SOLAR_BODIES.forEach((b) => {
       expect(b.copy.kid.length).toBeGreaterThan(20);
       expect(b.copy.adult.length).toBeGreaterThan(20);

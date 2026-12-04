@@ -82,4 +82,18 @@ describe('Clean-Room Procedural Textures & Web Audio Synthesizer', () => {
     const saturnRing = getProceduralRingTexture('saturn');
     expect(saturnRing).toBeInstanceOf(THREE.Texture);
   });
+
+  it('catches rejected Promises from AudioContext.resume() without unhandled rejections', async () => {
+    const resume = vi.fn(() => Promise.reject(new Error('Autoplay blocked')));
+    const engine = new CosmicSoundEngine(
+      () =>
+        ({
+          state: 'suspended',
+          resume,
+        }) as unknown as AudioContext,
+    );
+    engine.setEnabled(true);
+    await Promise.resolve();
+    expect(resume).toHaveBeenCalledTimes(1);
+  });
 });

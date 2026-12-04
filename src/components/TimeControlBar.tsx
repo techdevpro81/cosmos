@@ -16,6 +16,7 @@ export function TimeControlBar() {
     setStarsSubMode,
     isPlaying,
     setIsPlaying,
+    setIsScrubbing,
     timeSpeed,
     setTimeSpeed,
     simDays,
@@ -46,37 +47,46 @@ export function TimeControlBar() {
     lifecycleProgress,
   );
 
+  const isStaticSpectralView = realm === 'stars' && starsSubMode === 'spectral';
+
   return (
     <footer
       aria-label="4D Spacetime Controls"
-      className="fixed bottom-0 inset-x-0 z-20 px-3 py-2.5 bg-slate-950/85 backdrop-blur-xl border-t border-indigo-500/30 flex flex-wrap items-center justify-between gap-3"
+      className="relative z-20 shrink-0 px-3 py-2.5 bg-slate-950/85 backdrop-blur-xl border-t border-indigo-500/30 flex flex-wrap items-center justify-between gap-3"
     >
       {/* Play / Pause / Reset + Speed Multipliers */}
       <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => {
-            if (realm === 'stars' && starsSubMode === 'spectral') {
+        {isStaticSpectralView ? (
+          <button
+            type="button"
+            onClick={() => {
               setStarsSubMode('lifecycle');
               setIsPlaying(true);
-            } else {
-              setIsPlaying(!isPlaying);
-            }
-          }}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition cursor-pointer shadow-md shadow-sky-500/25"
-        >
-          {isPlaying ? (
-            <>
-              <Pause className="w-3.5 h-3.5" />
-              <span>Pause 4D</span>
-            </>
-          ) : (
-            <>
-              <Play className="w-3.5 h-3.5" />
-              <span>Play 4D</span>
-            </>
-          )}
-        </button>
+            }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 font-bold text-xs transition cursor-pointer shadow-md shadow-purple-500/25"
+          >
+            <Play className="w-3.5 h-3.5" />
+            <span>Play 4D Lifecycle</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setIsPlaying(!isPlaying)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition cursor-pointer shadow-md shadow-sky-500/25"
+          >
+            {isPlaying ? (
+              <>
+                <Pause className="w-3.5 h-3.5" />
+                <span>Pause 4D</span>
+              </>
+            ) : (
+              <>
+                <Play className="w-3.5 h-3.5" />
+                <span>Play 4D</span>
+              </>
+            )}
+          </button>
+        )}
 
         <button
           type="button"
@@ -116,9 +126,12 @@ export function TimeControlBar() {
               aria-label="Solar System 4D Orbital Time Scrubber"
               type="range"
               min={0}
-              max={10747}
-              step={5}
-              value={((simDays % 10747) + 10747) % 10747}
+              max={90560}
+              step={10}
+              value={Math.min(90560, Math.max(0, simDays))}
+              onPointerDown={() => setIsScrubbing(true)}
+              onPointerUp={() => setIsScrubbing(false)}
+              onBlur={() => setIsScrubbing(false)}
               onChange={(e) => setSimDays(Number(e.target.value))}
               className="w-full accent-sky-400 cursor-pointer"
             />
@@ -130,7 +143,7 @@ export function TimeControlBar() {
             <span className="text-xs font-mono text-purple-300 whitespace-nowrap">
               {starsSubMode === 'lifecycle'
                 ? currentLifecycleStage.title
-                : 'Switch to 4D Lifecycle to scrub star birth → supernova'}
+                : 'Drag slider to scrub 4D Stellar Evolution'}
             </span>
             <input
               aria-label="Stellar Evolution 4D Scrubber"
@@ -139,6 +152,9 @@ export function TimeControlBar() {
               max={1}
               step={0.005}
               value={lifecycleProgress}
+              onPointerDown={() => setIsScrubbing(true)}
+              onPointerUp={() => setIsScrubbing(false)}
+              onBlur={() => setIsScrubbing(false)}
               onChange={(e) => {
                 if (starsSubMode !== 'lifecycle') setStarsSubMode('lifecycle');
                 setLifecycleProgress(Number(e.target.value));
@@ -165,6 +181,9 @@ export function TimeControlBar() {
               max={100000}
               step={1000}
               value={constellationYears}
+              onPointerDown={() => setIsScrubbing(true)}
+              onPointerUp={() => setIsScrubbing(false)}
+              onBlur={() => setIsScrubbing(false)}
               onChange={(e) => setConstellationYears(Number(e.target.value))}
               className="w-full accent-indigo-400 cursor-pointer"
             />
@@ -174,7 +193,8 @@ export function TimeControlBar() {
         {realm === 'galaxies' && (
           <div className="text-xs text-slate-300">
             Drag to inspect 3D galactic structure from face-on to edge-on • Our
-            Sun takes <span className="font-mono text-pink-300">~230 million years</span>{' '}
+            Sun takes{' '}
+            <span className="font-mono text-pink-300">~230 million years</span>{' '}
             for 1 Galactic Year!
           </div>
         )}
@@ -195,6 +215,9 @@ export function TimeControlBar() {
               max={1}
               step={0.005}
               value={eventProgress}
+              onPointerDown={() => setIsScrubbing(true)}
+              onPointerUp={() => setIsScrubbing(false)}
+              onBlur={() => setIsScrubbing(false)}
               onChange={(e) => setEventProgress(Number(e.target.value))}
               className="w-full accent-sky-400 cursor-pointer"
             />

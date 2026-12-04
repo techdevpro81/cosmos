@@ -186,7 +186,7 @@ export function GalaxiesScene() {
 
   useFrame((_, delta) => {
     if (groupRef.current && isPlaying) {
-      groupRef.current.rotation.y += delta * 0.14 * Math.min(4, timeSpeed);
+      groupRef.current.rotation.y += delta * 0.14 * timeSpeed;
     }
   });
 

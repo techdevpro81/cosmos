@@ -110,7 +110,7 @@ export const SPECTRAL_CLASSES: SpectralStarClass[] = [
     exampleStar: 'Epsilon Eridani / Arcturus (giant K)',
     spectralLines: 'Neutral metals (Ca I, Fe I), very weak H',
     copy: {
-      kid: ' astronomers call orange K-type dwarfs "Goldilocks Stars" because they live even longer than our Sun—up to 30 or 40 billion years—giving any orbiting planets tons of peaceful time!',
+      kid: 'Astronomers call orange K-type dwarfs "Goldilocks Stars" because they live even longer than our Sun—up to 30 or 40 billion years—giving any orbiting planets tons of peaceful time!',
       adult: '3,700–5,200 K orange stars dominated by neutral metallic absorption lines. K dwarfs are prime exoplanet habitability candidates due to multi-ten-billion-year lifespans and gentler XUV flare rates than M dwarfs.',
       analogy: 'A slow-burning campfire ember that stays warm longer than the current age of the Universe!',
     },

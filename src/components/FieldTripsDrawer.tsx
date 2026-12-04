@@ -26,7 +26,7 @@ export function FieldTripsDrawer() {
     <div
       role="dialog"
       aria-label="Cosmic Field Trips and Challenges"
-      className="fixed left-3 top-20 bottom-20 z-30 w-[calc(100vw-1.5rem)] sm:w-[420px] overflow-y-auto rounded-2xl bg-slate-950/92 backdrop-blur-xl border border-emerald-500/40 shadow-2xl p-4 text-slate-100 space-y-3"
+      className="pointer-events-auto w-full sm:w-[400px] max-h-full overflow-y-auto rounded-2xl bg-slate-950/92 backdrop-blur-xl border border-emerald-500/40 shadow-2xl p-4 text-slate-100 space-y-3"
     >
       <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
         <div className="flex items-center gap-2">

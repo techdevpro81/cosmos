@@ -164,7 +164,7 @@ export const GALAXY_CLASSES: GalaxyClassData[] = [
     armColor: '#38bdf8',
     dustColor: '#f472b6',
     copy: {
-      kid: 'Irregular galaxies break all the shape rules! Tossed and stretched by the gravity of bigger neighbor galaxies, they look likesplashes of blue paint bursting with giant baby star nurseries.',
+      kid: 'Irregular galaxies break all the shape rules! Tossed and stretched by the gravity of bigger neighbor galaxies, they look like splashes of blue paint bursting with giant baby star nurseries.',
       adult: 'Asymmetric Irr I/II morphology lacking cohesive rotational disk symmetry or an elliptical profile, rich in neutral HI gas and intense H II starburst complexes (such as 30 Doradus / Tarantula Nebula in the Milky Way’s satellite LMC, whose gravity even tugs our galaxy’s trajectory!).',
       analogy: 'Cosmic Tie-Dye—messy on the outside, packed with baby stars on the inside!',
     },

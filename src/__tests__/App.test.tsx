@@ -27,9 +27,17 @@ describe('Cosmos 4D Observatory App UI Integration', () => {
   it('switches across Stars, Constellations, Galaxies, and 4D Event Lab with context-aware 4D controls', () => {
     render(<App />);
 
-    // Stars realm
+    // Solar System scrubber supports full outer-planet/comet orbits (> 27,000 days) without modulo wrapping
+    const solarSlider = screen.getByLabelText(/Solar System 4D Orbital Time Scrubber/i) as HTMLInputElement;
+    fireEvent.change(solarSlider, { target: { value: '30000' } });
+    expect(Number(solarSlider.value)).toBe(30000);
+
+    // Stars realm: spectral mode offers explicit Play 4D Lifecycle CTA rather than misleading Pause 4D
     fireEvent.click(screen.getByRole('button', { name: /^Stars$/i }));
-    expect(screen.getByRole('button', { name: /4D Stellar Lifecycle/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Play 4D Lifecycle/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /4D Stellar Lifecycle/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Pause 4D/i }));
+    expect(screen.getByRole('button', { name: /Play 4D/i })).toBeInTheDocument();
 
     // Constellations realm
     fireEvent.click(screen.getByRole('button', { name: /^Constellations$/i }));

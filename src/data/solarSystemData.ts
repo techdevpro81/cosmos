@@ -231,6 +231,18 @@ export const SOLAR_BODIES: SolarBody[] = [
           analogy: 'Bigger than Mercury, yet orbiting Jupiter every 7 days!',
         },
       },
+      {
+        name: 'Callisto',
+        diameterKm: 4_821,
+        orbitPeriodDays: 16.69,
+        orbitRadiusScene: 5.5,
+        color: '#64748b',
+        highlight: {
+          kid: 'Jupiter’s ancient, heavily cratered icy moon—its surface is a 4-billion-year-old cosmic scrapbook!',
+          adult: 'Outermost Galilean satellite beyond the Laplace resonance; ancient cratered ice-rock crust likely overlies a salty interior ocean.',
+          analogy: 'Almost as wide as Mercury, glittering with ancient ice craters!',
+        },
+      },
     ],
     copy: {
       kid: 'Jupiter is the king of the planets—more massive than all the other planets put together! It spins super fast (a day is under 10 hours!), stretching its clouds into stripes and swirling the giant Great Red Spot storm.',

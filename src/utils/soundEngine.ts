@@ -30,7 +30,10 @@ export class CosmicSoundEngine {
     }
     if (enabled && this.ctx && this.ctx.state === 'suspended') {
       try {
-        void this.ctx.resume();
+        const resumed = this.ctx.resume();
+        if (resumed && typeof resumed.catch === 'function') {
+          void resumed.catch(() => {});
+        }
       } catch {
         // Ignore autoplay restrictions before gesture
       }

@@ -3,7 +3,9 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
+  type MutableRefObject,
   type ReactNode,
 } from 'react';
 import type {
@@ -54,6 +56,13 @@ export function saveCompletedMission(
   return next;
 }
 
+export interface LiveClockSnapshot {
+  simDays: number;
+  constellationYears: number;
+  lifecycleProgress: number;
+  eventProgress: number;
+}
+
 export interface ObservatoryContextValue {
   realm: RealmId;
   setRealm: (realm: RealmId) => void;
@@ -66,6 +75,7 @@ export interface ObservatoryContextValue {
 
   selectedBodyId: string;
   setSelectedBodyId: (id: string) => void;
+  bodyFocusToken: number;
   selectedSpectralLetter: SpectralStarClass['letter'];
   setSelectedSpectralLetter: (letter: SpectralStarClass['letter']) => void;
   selectedLifecycleId: LifecycleTrack['id'];
@@ -77,13 +87,15 @@ export interface ObservatoryContextValue {
   selectedEventId: EventId;
   setSelectedEventId: (id: EventId) => void;
 
+  liveClockRef: MutableRefObject<LiveClockSnapshot>;
+  setIsScrubbing: (scrubbing: boolean) => void;
+
   isPlaying: boolean;
   setIsPlaying: (playing: boolean) => void;
   timeSpeed: number;
   setTimeSpeed: (speed: number) => void;
   simDays: number;
   setSimDays: (days: number) => void;
-  stepSimDays: (deltaDays: number) => void;
   constellationYears: number;
   setConstellationYears: (years: number) => void;
   constellation3DMode: boolean;
@@ -122,7 +134,8 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
   const [scaleMode, setScaleMode] = useState<ScaleMode>('discovery');
   const [starsSubMode, setStarsSubMode] = useState<StarsSubMode>('spectral');
 
-  const [selectedBodyId, setSelectedBodyId] = useState<string>('earth');
+  const [selectedBodyId, setSelectedBodyIdState] = useState<string>('earth');
+  const [bodyFocusToken, setBodyFocusToken] = useState<number>(0);
   const [selectedSpectralLetter, setSelectedSpectralLetter] =
     useState<SpectralStarClass['letter']>('G');
   const [selectedLifecycleId, setSelectedLifecycleId] =
@@ -137,13 +150,22 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
 
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [timeSpeed, setTimeSpeed] = useState<number>(1);
-  const [simDays, setSimDays] = useState<number>(0);
+  const [simDays, setSimDaysState] = useState<number>(0);
   const [constellationYears, setConstellationYearsState] = useState<number>(0);
   const [constellation3DMode, setConstellation3DMode] = useState<boolean>(false);
   const [lifecycleProgress, setLifecycleProgressState] = useState<number>(0.42);
   const [eventProgress, setEventProgressState] = useState<number>(0);
   const [cmeSpeedKmS, setCmeSpeedKmS] = useState<number>(850);
   const [galaxyOutcome, setGalaxyOutcome] = useState<GalaxyOutcome>('merger');
+
+  const liveClockRef = useRef<LiveClockSnapshot>({
+    simDays: 0,
+    constellationYears: 0,
+    lifecycleProgress: 0.42,
+    eventProgress: 0,
+  });
+  const isScrubbingRef = useRef<boolean>(false);
+  const hudSyncAccumRef = useRef<number>(0);
 
   const [cameraResetToken, setCameraResetToken] = useState<number>(0);
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(true);
@@ -153,116 +175,161 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
     loadCompletedMissions(),
   );
 
-  const setRealm = useCallback((nextRealm: RealmId) => {
-    setRealmState(nextRealm);
-    if (nextRealm === 'constellations') {
-      // Start constellations paused at present-day sky (Year 0) so pattern is recognizable first
-      setIsPlaying(false);
-    } else if (nextRealm === 'events-lab') {
-      setIsPlaying(true);
-    }
+  const setSelectedBodyId = useCallback((id: string) => {
+    setSelectedBodyIdState(id);
+    setBodyFocusToken((c) => c + 1);
   }, []);
 
-  const setSelectedEventId = useCallback((id: EventId) => {
-    setSelectedEventIdState(id);
-    setEventProgressState(0);
-    setIsPlaying(true);
+  const setIsScrubbing = useCallback((scrubbing: boolean) => {
+    isScrubbingRef.current = scrubbing;
+  }, []);
+
+  const setSimDays = useCallback((days: number) => {
+    const safe = Number.isFinite(days) ? days : 0;
+    liveClockRef.current.simDays = safe;
+    setSimDaysState(safe);
   }, []);
 
   const setConstellationYears = useCallback((years: number) => {
     const safe = Number.isFinite(years)
       ? Math.max(-100_000, Math.min(100_000, years))
       : 0;
+    liveClockRef.current.constellationYears = safe;
     setConstellationYearsState(safe);
   }, []);
 
   const setLifecycleProgress = useCallback((p: number) => {
-    setLifecycleProgressState(clamp01(p));
+    const safe = clamp01(p);
+    liveClockRef.current.lifecycleProgress = safe;
+    setLifecycleProgressState(safe);
   }, []);
 
   const setEventProgress = useCallback((p: number) => {
-    setEventProgressState(clamp01(p));
+    const safe = clamp01(p);
+    liveClockRef.current.eventProgress = safe;
+    setEventProgressState(safe);
   }, []);
 
-  const stepSimDays = useCallback((deltaDays: number) => {
-    setSimDays((prev) => prev + deltaDays);
+  const setRealm = useCallback((nextRealm: RealmId) => {
+    setRealmState(nextRealm);
+    hudSyncAccumRef.current = 0;
+    if (nextRealm === 'constellations') {
+      setIsPlaying(false);
+    } else if (nextRealm === 'events-lab') {
+      setIsPlaying(true);
+    }
   }, []);
+
+  const setSelectedEventId = useCallback(
+    (id: EventId) => {
+      setSelectedEventIdState(id);
+      setEventProgress(0);
+      setIsPlaying(true);
+    },
+    [setEventProgress],
+  );
 
   const advanceClock = useCallback(
     (deltaSeconds: number) => {
-      if (!isPlaying || !Number.isFinite(deltaSeconds) || deltaSeconds <= 0) {
+      if (
+        !isPlaying ||
+        isScrubbingRef.current ||
+        !Number.isFinite(deltaSeconds) ||
+        deltaSeconds <= 0
+      ) {
         return;
       }
       const clampedDelta = Math.min(0.1, deltaSeconds);
+      hudSyncAccumRef.current += clampedDelta;
+      const shouldFlushHud = hudSyncAccumRef.current >= 0.1;
+      if (shouldFlushHud) {
+        hudSyncAccumRef.current = 0;
+      }
+
       if (realm === 'solar-system') {
-        setSimDays((prev) => prev + clampedDelta * 22 * timeSpeed);
+        const next =
+          liveClockRef.current.simDays + clampedDelta * 22 * timeSpeed;
+        liveClockRef.current.simDays = next;
+        if (shouldFlushHud) setSimDaysState(next);
       } else if (realm === 'stars' && starsSubMode === 'lifecycle') {
-        setLifecycleProgressState((prev) => {
-          const next = prev + clampedDelta * 0.055 * Math.min(4, timeSpeed);
-          return next > 1 ? 0 : next;
-        });
+        const raw =
+          liveClockRef.current.lifecycleProgress +
+          clampedDelta * 0.045 * timeSpeed;
+        const next = raw > 1 ? 0 : raw;
+        liveClockRef.current.lifecycleProgress = next;
+        if (shouldFlushHud) setLifecycleProgressState(next);
       } else if (realm === 'constellations') {
-        setConstellationYearsState((prev) => {
-          const next = prev + clampedDelta * 18_000 * Math.min(4, timeSpeed);
-          return next > 100_000 ? -100_000 : next;
-        });
+        const raw =
+          liveClockRef.current.constellationYears +
+          clampedDelta * 14_000 * timeSpeed;
+        const next = raw > 100_000 ? -100_000 : raw;
+        liveClockRef.current.constellationYears = next;
+        if (shouldFlushHud) setConstellationYearsState(next);
       } else if (realm === 'events-lab') {
-        setEventProgressState((prev) => {
-          const next = prev + clampedDelta * 0.065 * Math.min(4, timeSpeed);
-          return next > 1 ? 0 : next;
-        });
+        const raw =
+          liveClockRef.current.eventProgress +
+          clampedDelta * 0.055 * timeSpeed;
+        const next = raw > 1 ? 0 : raw;
+        liveClockRef.current.eventProgress = next;
+        if (shouldFlushHud) setEventProgressState(next);
       }
     },
     [isPlaying, realm, starsSubMode, timeSpeed],
   );
 
   const resetCurrentTimeline = useCallback(() => {
+    hudSyncAccumRef.current = 0;
     if (realm === 'solar-system') {
       setSimDays(0);
       setTimeSpeed(1);
     } else if (realm === 'stars') {
-      setLifecycleProgressState(0);
+      setLifecycleProgress(0);
     } else if (realm === 'constellations') {
-      setConstellationYearsState(0);
+      setConstellationYears(0);
       setConstellation3DMode(false);
       setIsPlaying(false);
     } else if (realm === 'events-lab') {
-      setEventProgressState(0);
+      setEventProgress(0);
       setIsPlaying(true);
     }
     setCameraResetToken((c) => c + 1);
-  }, [realm]);
+  }, [realm, setConstellationYears, setEventProgress, setLifecycleProgress, setSimDays]);
 
   const triggerSolarStormFromSolarSystem = useCallback(() => {
     setRealmState('events-lab');
     setSelectedEventIdState('solar-storm');
-    setEventProgressState(0);
+    setEventProgress(0);
     setIsPlaying(true);
-  }, []);
+  }, [setEventProgress]);
 
-  const jumpToMissionTarget = useCallback((mission: FieldTripMission) => {
-    setRealmState(mission.targetRealm);
-    if (mission.targetRealm === 'solar-system') {
-      setSelectedBodyId(mission.targetSelectionId);
-      setIsPlaying(true);
-    } else if (mission.targetRealm === 'stars') {
-      setStarsSubMode('spectral');
-      setSelectedSpectralLetter(
-        mission.targetSelectionId as SpectralStarClass['letter'],
-      );
-    } else if (mission.targetRealm === 'constellations') {
-      setSelectedConstellationId(mission.targetSelectionId);
-      setConstellationYearsState(0);
-      setIsPlaying(false);
-    } else if (mission.targetRealm === 'galaxies') {
-      setSelectedGalaxyId(mission.targetSelectionId);
-    } else if (mission.targetRealm === 'events-lab') {
-      setSelectedEventIdState(mission.targetSelectionId as EventId);
-      setEventProgressState(0);
-      setIsPlaying(true);
-    }
-    setInspectorOpen(true);
-  }, []);
+  const jumpToMissionTarget = useCallback(
+    (mission: FieldTripMission) => {
+      setRealmState(mission.targetRealm);
+      if (mission.targetRealm === 'solar-system') {
+        setSelectedBodyIdState(mission.targetSelectionId);
+        setBodyFocusToken((c) => c + 1);
+        setIsPlaying(true);
+      } else if (mission.targetRealm === 'stars') {
+        setStarsSubMode('spectral');
+        setSelectedSpectralLetter(
+          mission.targetSelectionId as SpectralStarClass['letter'],
+        );
+      } else if (mission.targetRealm === 'constellations') {
+        setSelectedConstellationId(mission.targetSelectionId);
+        setConstellationYears(0);
+        setIsPlaying(false);
+      } else if (mission.targetRealm === 'galaxies') {
+        setSelectedGalaxyId(mission.targetSelectionId);
+      } else if (mission.targetRealm === 'events-lab') {
+        setSelectedEventIdState(mission.targetSelectionId as EventId);
+        setEventProgress(0);
+        setIsPlaying(true);
+      }
+      setFieldTripsOpen(false);
+      setInspectorOpen(true);
+    },
+    [setConstellationYears, setEventProgress],
+  );
 
   const requestCameraReset = useCallback(() => {
     setCameraResetToken((c) => c + 1);
@@ -284,6 +351,7 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
       setStarsSubMode,
       selectedBodyId,
       setSelectedBodyId,
+      bodyFocusToken,
       selectedSpectralLetter,
       setSelectedSpectralLetter,
       selectedLifecycleId,
@@ -294,13 +362,14 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
       setSelectedGalaxyId,
       selectedEventId,
       setSelectedEventId,
+      liveClockRef,
+      setIsScrubbing,
       isPlaying,
       setIsPlaying,
       timeSpeed,
       setTimeSpeed,
       simDays,
       setSimDays,
-      stepSimDays,
       constellationYears,
       setConstellationYears,
       constellation3DMode,
@@ -335,16 +404,19 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
       scaleMode,
       starsSubMode,
       selectedBodyId,
+      setSelectedBodyId,
+      bodyFocusToken,
       selectedSpectralLetter,
       selectedLifecycleId,
       selectedConstellationId,
       selectedGalaxyId,
       selectedEventId,
       setSelectedEventId,
+      setIsScrubbing,
       isPlaying,
       timeSpeed,
       simDays,
-      stepSimDays,
+      setSimDays,
       constellationYears,
       setConstellationYears,
       constellation3DMode,
