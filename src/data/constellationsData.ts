@@ -39,8 +39,8 @@ export const CONSTELLATIONS: ConstellationData[] = [
     hemisphere: 'Northern Sky',
     bestSeason: 'Spring (Circumpolar in mid-North)',
     stars: [
-      { id: 'dubhe', name: 'Dubhe', raDeg: 165.9, decDeg: 61.8, distanceLy: 123, magnitude: 1.79, spectralType: 'K0 III', colorHex: '#fb923c', driftPer100kYr: [-6.8, -3.9, -9], role: 'Outer Bowl Pointer (Moves opposite!)' },
-      { id: 'merak', name: 'Merak', raDeg: 165.5, decDeg: 56.4, distanceLy: 79.7, magnitude: 2.37, spectralType: 'A1 IV', colorHex: '#f1f5f9', driftPer100kYr: [4.2, 1.6, -12], role: 'Lower Bowl Pointer (Moving Group)' },
+      { id: 'dubhe', name: 'Dubhe', raDeg: 165.9, decDeg: 61.8, distanceLy: 123, magnitude: 1.79, spectralType: 'K0 III', colorHex: '#fb923c', driftPer100kYr: [-7.0, -1.0, -9], role: 'Outer Bowl Pointer (Moves opposite!)' },
+      { id: 'merak', name: 'Merak', raDeg: 165.5, decDeg: 56.4, distanceLy: 79.7, magnitude: 2.37, spectralType: 'A1 IV', colorHex: '#f1f5f9', driftPer100kYr: [4.4, 0.9, -12], role: 'Lower Bowl Pointer (Moving Group)' },
       { id: 'phecda', name: 'Phecda', raDeg: 178.5, decDeg: 53.7, distanceLy: 83.2, magnitude: 2.44, spectralType: 'A0 V', colorHex: '#f1f5f9', driftPer100kYr: [4.5, 0.6, -12], role: 'Inner Lower Bowl (Moving Group)' },
       { id: 'megrez', name: 'Megrez', raDeg: 183.9, decDeg: 57.0, distanceLy: 80.5, magnitude: 3.31, spectralType: 'A3 V', colorHex: '#f1f5f9', driftPer100kYr: [4.4, 0.3, -12], role: 'Handle Junction (Moving Group)' },
       { id: 'alioth', name: 'Alioth', raDeg: 193.5, decDeg: 56.0, distanceLy: 82.6, magnitude: 1.77, spectralType: 'A1p', colorHex: '#f8fafc', driftPer100kYr: [4.6, -0.4, -12], role: 'Inner Handle (Brightest; Moving Group)' },
