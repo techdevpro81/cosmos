@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Award,
+  Calendar,
   Compass,
   GraduationCap,
   HelpCircle,
@@ -8,6 +9,7 @@ import {
   Layers,
   Orbit,
   Play,
+  Radio,
   Rocket,
   Search,
   Sparkles,
@@ -181,14 +183,20 @@ export function ExploreGuideModal({
               />
               <GuideCard
                 accent="kid"
+                icon={Radio}
+                title="5. Live Sky & Real Space Events"
+                description="Tap 'Live Now' in the bottom bar to see where the planets are right now! Scroll down in the right-hand panel for 'Real Sky Events Coming Up' (eclipses & bright planet nights), or go to 4D Event Lab → Solar Storm and scroll down to tap 'Sync Live Kp' for real NOAA aurora weather."
+              />
+              <GuideCard
+                accent="kid"
                 icon={Award}
-                title="5. Earn Field Trip Badges"
-                description="Open Field Trips in the top-right to take 5 guided space missions. Tap 'Fly There' to jump right to the clue, answer the quiz, and collect every badge!"
+                title="6. Earn Field Trip Badges"
+                description="Open Field Trips in the top-right to take 5 guided space missions. Tap 'Fly There' to jump right to the clue, answer the quiz, and collect every badge (or tap Reset to play again)!"
               />
               <GuideCard
                 accent="kid"
                 icon={Search}
-                title="6. Instant Space Jump"
+                title="7. Instant Space Jump"
                 description="Tap the magnifying glass (or press Ctrl/⌘K) to search for any planet, star, zodiac sign, galaxy, or cosmic event and warp straight there."
               />
             </div>
@@ -215,9 +223,15 @@ export function ExploreGuideModal({
               />
               <GuideCard
                 accent="adult"
+                icon={Calendar}
+                title="Live Ephemeris & NOAA Space Weather"
+                description="Click 'Live Now' in the Solar System bottom bar to align planets to real-time VSOP87 longitudes. Scroll down in the Solar System inspector for 'Live Ephemeris Events' (oppositions, elongations, eclipses, solstices), or open 4D Event Lab → Solar Storm and scroll down to 'Sync Live Kp' from NOAA SWPC."
+              />
+              <GuideCard
+                accent="adult"
                 icon={Compass}
                 title="Scale, Spectral & 3D Depth Modes"
-                description="Compare Discovery Scale vs. True AU Scale in the Solar System; switch OBAFGKM spectral classes vs. 4D Stellar Lifecycles; and toggle 3D Depth View in Constellations to reveal true light-year sightlines from Earth."
+                description="Compare Discovery Scale vs. True AU Scale and Size vs. Earth in the Solar System; switch OBAFGKM spectral classes vs. 4D Stellar Lifecycles; and orbit 360° front-to-back around double-sided Zodiac plates or toggle 3D Depth View in Constellations."
               />
               <GuideCard
                 accent="adult"
