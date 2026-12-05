@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, Layers, Rocket, Sparkles } from 'lucide-react';
 import { EarthScaleBadge } from './EarthScaleBadge';
+import {
+  LiveSpaceWeatherCard,
+  UpcomingPlanetaryEventsCard,
+} from './LiveEventsPanel';
 import { CONSTELLATIONS } from '../data/constellationsData';
 import { COSMIC_EVENTS } from '../data/eventsData';
 import { GALAXY_CLASSES } from '../data/galaxiesData';
@@ -158,6 +162,8 @@ export function KidExplorerGuide() {
           Next stop: {next.name}
           <ArrowRight className="w-4 h-4" />
         </BigAction>
+
+        <UpcomingPlanetaryEventsCard />
       </div>
     );
   }
@@ -447,6 +453,8 @@ export function KidExplorerGuide() {
         <Rocket className="w-4 h-4" />
         Next cosmic event: {nextEvent.name}
       </BigAction>
+
+      {ev.id === 'solar-storm' && <LiveSpaceWeatherCard />}
     </div>
   );
 }

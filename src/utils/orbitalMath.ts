@@ -50,6 +50,7 @@ export function computeOrbitalPosition3D(
   simDays: number,
   mode: ScaleMode,
   useInitialPhase = true,
+  overrideAngleRad?: number,
 ): [number, number, number] {
   if (body.orbitalPeriodDays <= 0 || body.distanceAu <= 0) {
     return [0, 0, 0];
@@ -57,7 +58,10 @@ export function computeOrbitalPosition3D(
 
   const safeDays = Number.isFinite(simDays) ? simDays : 0;
   const phase0 = useInitialPhase ? hashBodyPhase(body.id) : 0;
-  const theta = phase0 + (safeDays / body.orbitalPeriodDays) * Math.PI * 2;
+  const theta =
+    overrideAngleRad !== undefined
+      ? overrideAngleRad
+      : phase0 + (safeDays / body.orbitalPeriodDays) * Math.PI * 2;
 
   const { distance: a } = getScaledRadiusAndDistance(body, mode);
   const e = Math.min(0.82, Math.max(0, body.eccentricity));

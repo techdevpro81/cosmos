@@ -3,6 +3,7 @@ import {
   Suspense,
   lazy,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -19,6 +20,7 @@ import {
   computeOrbitalPosition3D,
   getScaledRadiusAndDistance,
 } from '../utils/orbitalMath';
+import { getLiveHeliocentricAnglesRad } from '../utils/liveEphemeris';
 import { SolarSystemScene } from './SolarSystemScene';
 
 const InteriorCutaway = lazy(() =>
@@ -65,9 +67,14 @@ function ClockAndCameraController() {
     followSelectedBody,
     interiorBodyId,
     liveClockRef,
+    liveSkyDate,
     cameraResetToken,
     advanceClock,
   } = useObservatory();
+  const liveAngles = useMemo(
+    () => (liveSkyDate ? getLiveHeliocentricAnglesRad(liveSkyDate) : null),
+    [liveSkyDate],
+  );
   const { camera, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const flyGoalRef = useRef<{
@@ -102,6 +109,8 @@ function ClockAndCameraController() {
           body,
           liveClockRef.current.simDays,
           scaleMode,
+          true,
+          liveAngles?.[body.id],
         );
         const currVec = new THREE.Vector3(curr[0], curr[1], curr[2]);
         const prev = prevTrackedRef.current;
@@ -225,6 +234,8 @@ function ClockAndCameraController() {
       body,
       liveClockRef.current.simDays,
       scaleMode,
+      true,
+      liveAngles?.[body.id],
     );
     const { radius } = getScaledRadiusAndDistance(body, scaleMode);
     const offset = Math.max(4.5, radius * 7.5) * fit;

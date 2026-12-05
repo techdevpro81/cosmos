@@ -120,6 +120,8 @@ export interface ObservatoryContextValue {
   setTimeSpeed: (speed: number) => void;
   simDays: number;
   setSimDays: (days: number) => void;
+  liveSkyDate: Date | null;
+  setLiveSkyDate: (date: Date | null) => void;
   constellationYears: number;
   setConstellationYears: (years: number) => void;
   constellation3DMode: boolean;
@@ -191,6 +193,7 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [timeSpeed, setTimeSpeed] = useState<number>(1);
   const [simDays, setSimDaysState] = useState<number>(0);
+  const [liveSkyDate, setLiveSkyDateState] = useState<Date | null>(null);
   const [constellationYears, setConstellationYearsState] = useState<number>(0);
   const [constellation3DMode, setConstellation3DMode] = useState<boolean>(false);
   const [lifecycleProgress, setLifecycleProgressState] = useState<number>(0.42);
@@ -233,8 +236,16 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
 
   const setSimDays = useCallback((days: number) => {
     const safe = Number.isFinite(days) ? days : 0;
+    setLiveSkyDateState(null);
     liveClockRef.current.simDays = safe;
     setSimDaysState(safe);
+  }, []);
+
+  const setLiveSkyDate = useCallback((date: Date | null) => {
+    setLiveSkyDateState(date);
+    if (date) {
+      setIsPlaying(false);
+    }
   }, []);
 
   const setConstellationYears = useCallback((years: number) => {
@@ -344,6 +355,7 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
   const resetCurrentTimeline = useCallback(() => {
     hudSyncAccumRef.current = 0;
     if (realm === 'solar-system') {
+      setLiveSkyDateState(null);
       setSimDays(0);
       setTimeSpeed(1);
     } else if (realm === 'stars') {
@@ -459,6 +471,8 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
       setTimeSpeed,
       simDays,
       setSimDays,
+      liveSkyDate,
+      setLiveSkyDate,
       constellationYears,
       setConstellationYears,
       constellation3DMode,
@@ -517,6 +531,8 @@ export function ObservatoryProvider({ children }: { children: ReactNode }) {
       timeSpeed,
       simDays,
       setSimDays,
+      liveSkyDate,
+      setLiveSkyDate,
       constellationYears,
       setConstellationYears,
       constellation3DMode,

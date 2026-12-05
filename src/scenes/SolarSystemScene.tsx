@@ -11,6 +11,7 @@ import {
   computeOrbitPathPoints,
   getScaledRadiusAndDistance,
 } from '../utils/orbitalMath';
+import { getLiveHeliocentricAnglesRad } from '../utils/liveEphemeris';
 import {
   getProceduralBodyTexture,
   getProceduralRingTexture,
@@ -41,7 +42,13 @@ function createBeltPositions(
   return arr;
 }
 
-function PlanetNode({ body }: { body: SolarBody }) {
+function PlanetNode({
+  body,
+  liveAngleRad,
+}: {
+  body: SolarBody;
+  liveAngleRad?: number;
+}) {
   const {
     simDays,
     liveClockRef,
@@ -73,13 +80,20 @@ function PlanetNode({ body }: { body: SolarBody }) {
   const { radius } = getScaledRadiusAndDistance(body, scaleMode);
   const isSelected = selectedBodyId === body.id;
   const initialPos = useMemo(
-    () => computeOrbitalPosition3D(body, simDays, scaleMode),
-    [body, simDays, scaleMode],
+    () =>
+      computeOrbitalPosition3D(body, simDays, scaleMode, true, liveAngleRad),
+    [body, simDays, scaleMode, liveAngleRad],
   );
 
   useFrame(({ clock }, delta) => {
     const currentDays = liveClockRef.current.simDays;
-    const pos = computeOrbitalPosition3D(body, currentDays, scaleMode);
+    const pos = computeOrbitalPosition3D(
+      body,
+      currentDays,
+      scaleMode,
+      true,
+      liveAngleRad,
+    );
     if (groupRef.current) {
       groupRef.current.position.set(pos[0], pos[1], pos[2]);
     }
@@ -277,7 +291,12 @@ function PlanetNode({ body }: { body: SolarBody }) {
 }
 
 export function SolarSystemScene() {
-  const { scaleMode } = useObservatory();
+  const { scaleMode, liveSkyDate } = useObservatory();
+
+  const liveAngles = useMemo(
+    () => (liveSkyDate ? getLiveHeliocentricAnglesRad(liveSkyDate) : null),
+    [liveSkyDate],
+  );
 
   const asteroidPositions = useMemo(
     () =>
@@ -307,7 +326,11 @@ export function SolarSystemScene() {
       />
 
       {SOLAR_BODIES.map((body) => (
-        <PlanetNode key={body.id} body={body} />
+        <PlanetNode
+          key={body.id}
+          body={body}
+          liveAngleRad={liveAngles?.[body.id]}
+        />
       ))}
 
       <points key={`asteroids-${scaleMode}`}>

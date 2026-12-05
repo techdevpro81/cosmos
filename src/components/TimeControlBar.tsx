@@ -1,4 +1,4 @@
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { Pause, Play, Radio, RotateCcw } from 'lucide-react';
 import { COSMIC_EVENTS } from '../data/eventsData';
 import { LIFECYCLE_TRACKS } from '../data/starsData';
 import { useObservatory } from '../state/observatoryStore';
@@ -30,6 +30,8 @@ export function TimeControlBar() {
     setTimeSpeed,
     simDays,
     setSimDays,
+    liveSkyDate,
+    setLiveSkyDate,
     constellationYears,
     setConstellationYears,
     selectedLifecycleId,
@@ -98,7 +100,12 @@ export function TimeControlBar() {
         ) : (
           <button
             type="button"
-            onClick={() => setIsPlaying(!isPlaying)}
+            onClick={() => {
+              if (!isPlaying && liveSkyDate) {
+                setLiveSkyDate(null);
+              }
+              setIsPlaying(!isPlaying);
+            }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition cursor-pointer shadow-md shadow-sky-500/25"
           >
             {isPlaying ? (
@@ -148,8 +155,28 @@ export function TimeControlBar() {
       <div className="flex-1 min-w-[220px] flex items-center gap-3">
         {realm === 'solar-system' && (
           <>
+            <button
+              type="button"
+              onClick={() => setLiveSkyDate(liveSkyDate ? null : new Date())}
+              aria-pressed={Boolean(liveSkyDate)}
+              title="Align planets to their real-time positions right now"
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer whitespace-nowrap ${
+                liveSkyDate
+                  ? 'bg-emerald-500/25 border-emerald-400/70 text-emerald-200'
+                  : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white hover:border-sky-400/60'
+              }`}
+            >
+              <Radio className="w-3 h-3" />
+              <span>{liveSkyDate ? 'Live UTC' : 'Live Now'}</span>
+            </button>
             <span className="text-xs font-mono text-sky-300 whitespace-nowrap">
-              Day {Math.round(simDays).toLocaleString()} ({earthYears} Earth yr)
+              {liveSkyDate
+                ? liveSkyDate.toLocaleDateString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })
+                : `Day ${Math.round(simDays).toLocaleString()} (${earthYears} Earth yr)`}
             </span>
             <input
               aria-label="Solar System 4D Orbital Time Scrubber"

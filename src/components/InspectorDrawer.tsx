@@ -8,6 +8,10 @@ import {
 } from 'lucide-react';
 import { EarthScaleBadge } from './EarthScaleBadge';
 import { KidExplorerGuide } from './KidExplorerGuide';
+import {
+  LiveSpaceWeatherCard,
+  UpcomingPlanetaryEventsCard,
+} from './LiveEventsPanel';
 import { ZodiacBreakdown } from './ZodiacBreakdown';
 import { CONSTELLATIONS } from '../data/constellationsData';
 import { ZODIAC_SIGNS } from '../data/zodiacData';
@@ -205,6 +209,8 @@ export function InspectorDrawer() {
                 ))}
               </div>
             )}
+
+            <UpcomingPlanetaryEventsCard />
 
             {(body.id === 'sun' || body.id === 'earth') && (
               <button
@@ -510,6 +516,8 @@ export function InspectorDrawer() {
                 </div>
               </div>
             )}
+
+            {ev.id === 'solar-storm' && <LiveSpaceWeatherCard />}
 
             <div className="space-y-1">
               {ev.stages.map((s) => (
